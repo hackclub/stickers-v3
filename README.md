@@ -53,6 +53,8 @@ When a visitor gets near the globe, their browser asks [geojs.io](https://www.ge
 
 ## Credits and licences
 
+The code is [MIT licensed](LICENSE). That does not cover the artwork, slide or fonts listed here, which keep their own terms.
+
 - Sticker art belongs to its artists. Many are credited in `stickers/manifest.json`.
 - The mailer animation is adapted from `EnvelopeAnimation.svelte` in [hackclub/stickers](https://github.com/hackclub/stickers). The envelope art is from [hackclub/beest](https://github.com/hackclub/beest).
 - The laptop slide is from a Hack Club workshop deck listed on [guides.hackclub.com](https://guides.hackclub.com).
