@@ -133,6 +133,8 @@ h1 {
 }
 .video { position: relative; z-index: 3; display: grid; place-items: center; width: min(64svh, 40vw); aspect-ratio: 16 / 9; overflow: hidden; color: #c3c9d3; background: var(--ink); border-radius: 0.9rem; box-shadow: 0 10px 30px #16181d40; }
 .soon { display: grid; justify-items: center; gap: 0.8rem; }
+.soon p { margin: 0; text-align: center; }
+.soon strong { font-size: 1.3rem; color: #fff; }
 .video iframe { width: 100%; height: 100%; border: 0; }
 .pitch { position: relative; z-index: 3; width: min(27rem, calc(100% - 2rem)); padding-bottom: clamp(1.2rem, 3.5svh, 2.2rem); text-align: center; }
 .pitch p { margin: 0 0 0.7rem; font-size: 1.4rem; font-weight: 700; letter-spacing: -0.01em; }
@@ -261,7 +263,8 @@ h1 { letter-spacing: -0.035em; }
   .how .mail, .how .world { flex-direction: column; align-items: stretch; justify-content: center; gap: 2rem; height: auto; min-height: 100svh; padding: 4rem 0; }
   .mail > div:first-child, .world > div, .world > div:first-child { flex: none; }
   .mail > .mailer { flex: none; }
-  .mailer { margin: 52vw 0 0; }
+  .mailer { width: min(60vw, 20rem); margin: min(33vw, 11rem) auto 0; }
+  .how .mail { min-height: 0; }
   .how p { margin-top: 0.8rem; font-size: 1.15rem; }
 }
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } .clouds canvas, .clouds canvas + canvas { animation: none; } .falling img { animation-play-state: paused; } }
