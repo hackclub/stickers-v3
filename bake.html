@@ -1,0 +1,337 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>bake</title>
+<!-- Dev tool, not linked from the site. Paints the images in /baked from /stickers.
+     Serve the folder, open /bake.html, press the button, move the downloads into /baked. -->
+<style>@font-face { font-family: Departure; src: url(fonts/DepartureMono-Regular.woff); } canvas { max-width: 30vw; background: #889; margin: 4px; }</style>
+<script type="importmap">{ "imports": { "three": "./vendor/three.module.min.js" } }</script>
+<button>download all</button><br>
+<script type="module">
+import * as THREE from 'three';
+import { RoundedBoxGeometry } from './vendor/RoundedBoxGeometry.js';
+import { RoomEnvironment } from './vendor/RoomEnvironment.js';
+let seed = 11;
+const rand = () => {
+  seed = (seed + 0x6d2b79f5) | 0;
+  let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+  t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+  return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+};
+const FOIL = new Set(['burst', 'logo', 'terra-rainy', 'epoch-h', 'high-seas', 'juice-kudos']);
+const ON_LID = ['nasa', 'macintosh', 'burst', 'boba-drops', 'hack-cola', 'logo', 'trashbeard', 'inside', 'high-seas',
+  'orphmoji-yippee', 'horizon-patch', 'jurassic-hack', 'bmo', 'pixel-orange', 'sprig', 'kawaii-hack-club',
+  'heidi-pleading', 'terra-rainy', 'svelte-melt', 'airlines', 'skullpup', 'epoch-h', 'juice-drink', 'semicolon',
+  'duck-on-boat', 'hack-to-the-future', 'arcade', 'juice-kudos', 'cassette-tape', 'nyc'];
+// peelable ones, kept out of the baked piles (the .live images in index.html)
+const LIVE = ['hcb-pumpkin', 'i-heart-hc', 'hollow-orpheus', 'cascade', 'tamagotchi-sticker', 'fragile', 'ruby-263',
+  'wildflower-organic', 'pathfinder-map', 'onekey', 'construct-heidi', 'scheming', 'sprig-holographic', 'you-got-mail',
+  'soap', 'hackaccino', 'juice-mahjong', 'polygon-popcorn', 'arrpheus', 'trashcan-heidi', 'sledding', 'orpheus-ghost', 'white-rabbit-candy', 'juice-lucky-cat', 'heidi-croft', 'roll-the-dice', 'cdpheus', 'cursor'];
+const LID_W = 4.5, LID_H = 2.95;
+
+const manifest = await (await fetch('stickers/manifest.json')).json();
+const size = new Map(manifest.map((m) => [m.file, m]));
+const load = async (f) => { const i = new Image(); i.src = `stickers/${f}.webp`; await i.decode(); return i; };
+const canvas = (w, h) => { const cv = document.createElement('canvas'); cv.width = w; cv.height = h; return [cv, cv.getContext('2d')]; };
+const stamp = (c, img, x, y, w, h, r) => { c.save(); c.translate(x, y); c.rotate(r); c.drawImage(img, -w / 2, -h / 2, w, h); c.restore(); };
+const shade = (c) => Object.assign(c, { shadowColor: 'rgba(8,10,20,.55)', shadowBlur: 12, shadowOffsetX: 3, shadowOffsetY: 5 });
+const out = {};
+
+// ---- lid: each sticker takes the roomiest of many random spots, biggest first
+{
+  const PX = 400, [a, print] = canvas(LID_W * PX, LID_H * PX), [b, foil] = canvas(LID_W * PX / 2, LID_H * PX / 2);
+  shade(print);
+  const taken = [];
+  for (const [i, file] of ON_LID.entries()) {
+    const m = size.get(file), side = 0.92 + (0.56 - 0.92) * (i / ON_LID.length), k = Math.sqrt(m.w / m.h);
+    const w = side * k, h = side / k;
+    let best = null;
+    for (let n = 0; n < 400; n++) {
+      const x = (rand() * 2 - 1) * (LID_W / 2 - w / 2 - 0.07), y = (rand() * 2 - 1) * (LID_H / 2 - h / 2 - 0.07);
+      let room = 9;
+      for (const t of taken) room = Math.min(room, Math.hypot(x - t.x, y - t.y) - (side + t.side) * 0.5);
+      if (!best || room > best.room) best = { x, y, room, side };
+    }
+    taken.push(best);
+    const img = await load(file), r = (rand() - 0.5) * 0.5;
+    const at = (P) => [(best.x + LID_W / 2) * P, (LID_H / 2 - best.y) * P, w * P, h * P, r];
+    stamp(print, img, ...at(PX));
+    // holographic stickers add to the foil mask, anything stuck on top cuts it away
+    foil.globalCompositeOperation = FOIL.has(file) ? 'source-over' : 'destination-out';
+    stamp(foil, img, ...at(PX / 2));
+  }
+  out.lid = a;
+  out.foil = b;
+}
+
+// ---- piles and footer heaps
+const spare = manifest.map((m) => m.file).filter((f) => !ON_LID.includes(f) && !LIVE.includes(f)).map((f) => [rand(), f]).sort((a, b) => a[0] - b[0]).map((x) => x[1]);
+// area covers x -0.6..3.2, y -below..3.6 measured from the corner; piles need room to show whole stickers at the bottom
+async function pile(name, dir, PX, below) {
+  const [cv, c] = canvas(3.8 * PX, (3.6 + below) * PX);
+  shade(c);
+  const put = async (x, y) => {
+    const f = spare.pop(), m = size.get(f), k = Math.sqrt(m.w / m.h), side = 0.95 + rand() * 0.25;
+    spare.unshift(f); // go round again if they ever run out
+    stamp(c, await load(f), dir > 0 ? (0.6 + x) * PX : cv.width - (0.6 + x) * PX, (3.6 - y) * PX, side * k * PX, (side / k) * PX, (rand() - 0.5) * 1.1);
+  };
+  // a jittered grid over the corner triangle, in random order
+  const inside = (x, y, r) => x / 2.5 + y / 2.8 < r;
+  const spots = [];
+  for (let x = 0; x < 2.6; x += 0.56) for (let y = 0; y < 2.9; y += 0.56) if (inside(x, y, 1)) spots.push([rand(), x + (rand() - 0.5) * 0.25, y + (rand() - 0.5) * 0.25]);
+  spots.sort((a, b) => a[0] - b[0]);
+  for (const [, x, y] of spots) await put(x, y);
+  // then tuck one behind every hole that is left, so the corner is solid
+  c.globalCompositeOperation = 'destination-over';
+  let holes = 0;
+  for (let tries = 0; tries < 60; tries++) {
+    const a = c.getImageData(0, 0, cv.width, cv.height).data, gaps = [];
+    for (let x = 0; x < 2.4; x += 0.03) for (let y = 0; y < 2.7; y += 0.03) {
+      const X = Math.round(dir > 0 ? (0.6 + x) * PX : cv.width - 1 - (0.6 + x) * PX), Y = Math.round((3.6 - y) * PX) - 1;
+      if (inside(x, y, 0.86) && a[(Y * cv.width + X) * 4 + 3] < 250) gaps.push([x, y]);
+    }
+    holes = gaps.length;
+    if (!holes) break;
+    await put(...gaps[Math.floor(rand() * gaps.length)]);
+  }
+  if (holes) console.error(name, 'still has', holes, 'gaps');
+  out[name] = cv;
+}
+await pile('pile-left', 1, 230, 1.2);
+await pile('pile-right', -1, 230, 1.2);
+await pile('heap-left', 1, 230, 0.6);
+await pile('heap-right', -1, 230, 0.6);
+
+
+// ---- stickers that drift down behind the page: washed out with the paper colour, but still solid
+for (const f of ['ship', 'orphmoji-yippee', 'boba-drops', 'nasa', 'pixel-orange', 'bmo', 'juice-drink', 'skullpup', 'duck-on-boat', 'cassette-tape', 'sprig', 'burst']) {
+  const img = await load(f), k = 230 / Math.max(img.width, img.height);
+  const [cv, c] = canvas(img.width * k, img.height * k);
+  c.drawImage(img, 0, 0, cv.width, cv.height);
+  c.globalCompositeOperation = 'source-atop';
+  c.fillStyle = 'rgba(223,227,232,0.8)';
+  c.fillRect(0, 0, cv.width, cv.height);
+  out['fall-' + f] = cv;
+}
+
+// ---- chalk "peel me!" with an arrow, for the footer
+{
+  const face = new FontFace('Chalk', 'url(tools/GochiHand-Regular.ttf)');
+  document.fonts.add(await face.load());
+  const W = 840, H = 400, [cv, c] = canvas(W, H);
+  Object.assign(c, { strokeStyle: '#f4f1ea', fillStyle: '#f4f1ea', lineCap: 'round', lineJoin: 'round' });
+  c.save();
+  c.translate(40, 245);
+  c.rotate(-0.21);
+  c.font = '180px Chalk';
+  c.fillText('peel me!', 0, 0, 530);
+  c.restore();
+  // two passes, slightly off each other, like going over a line again
+  for (const [dx, dy, w] of [[0, 0, 11], [4, -3, 6]]) {
+    c.lineWidth = w;
+    c.beginPath();
+    c.moveTo(330 + dx, 235 + dy);
+    c.bezierCurveTo(365, 355 + dy, 590 + dx, 380, 790 + dx, 290 + dy);
+    c.moveTo(712 + dx, 244 + dy);
+    c.quadraticCurveTo(752, 262 + dy, 794 + dx, 289 + dy);
+    c.quadraticCurveTo(752, 320, 728 + dx, 364 + dy);
+    c.stroke();
+  }
+  // chalk skips over the bumps in the board: fine grain plus streaky patches
+  const im = c.getImageData(0, 0, W, H), d = im.data;
+  const coarse = Array.from({ length: 300 * 300 }, rand);
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    const i = (y * W + x) * 4 + 3;
+    if (!d[i]) continue;
+    const bump = coarse[(y >> 1) * 300 + ((x >> 1) % 300)] * 0.6 + coarse[(((x + y) >> 3) % 300) * 300 + ((y >> 2) % 300)] * 0.4;
+    d[i] *= bump < 0.27 ? 0.08 : bump < 0.42 ? 0.5 : 0.95;
+  }
+  c.putImageData(im, 0, 0);
+  out['peel-me'] = cv;
+}
+
+// ---- stipple background: the same jittered dots at two sizes (512px tiles), and the cloud that drifts between them
+{
+  const S = 2, G = 8, N = 64;
+  const h = (x, y) => { const v = Math.sin(x * 127.1 + y * 311.7) * 43758.5453; return v - Math.floor(v); };
+  for (const [name, r] of [['dots-big', 2.15], ['dots-small', 0.85]]) {
+    const [cv, c] = canvas(N * G * S, N * G * S);
+    if (name === 'dots-big') { c.fillStyle = '#dfe3e8'; c.fillRect(0, 0, cv.width, cv.height); }
+    c.fillStyle = '#a3abb9';
+    for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+      c.beginPath();
+      c.arc((x * G + G / 2 + (h(x, y) - 0.5) * 2.6) * S, (y * G + G / 2 + (h(x + 31.7, y + 9) - 0.5) * 2.6) * S, r * S, 0, 7);
+      c.fill();
+    }
+    out[name] = cv;
+  }
+  const noise = (x, y, n) => { // wraps every n cells
+    const i = Math.floor(x), j = Math.floor(y), e = (t) => t * t * (3 - 2 * t), u = e(x - i), v = e(y - j);
+    const g = (a, b) => h((i + a) % n + 3, (j + b) % n + 17);
+    return (g(0, 0) * (1 - u) + g(1, 0) * u) * (1 - v) + (g(0, 1) * (1 - u) + g(1, 1) * u) * v;
+  };
+  const V = 128, [cv, c] = canvas(V, V), im = c.createImageData(V, V);
+  for (let y = 0; y < V; y++) for (let x = 0; x < V; x++) {
+    const n = noise((x / V) * 4, (y / V) * 4, 4) * 0.7 + noise((x / V) * 9, (y / V) * 9, 9) * 0.3;
+    const s = Math.min(1, Math.max(0, (n - 0.3) / 0.36));
+    im.data.set([223, 227, 232, 255 * (1 - s * s * (3 - 2 * s))], (y * V + x) * 4);
+  }
+  c.putImageData(im, 0, 0);
+  out.cloud = cv;
+}
+
+// ---- laptop: renders the preset spin, and notes where the lid and screen corners land in each frame
+const spin = { frames: [] };
+{
+  const FRAMES = 90, THICK = 0.09, DEPTH = 3;
+  const BOX = { x: 4, top: 1.9, bottom: -4.2 }; // world area each frame covers at z = 0
+  const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  const scene = new THREE.Scene();
+  scene.environment = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(), 0.04).texture;
+  scene.environmentIntensity = 0.6;
+  const key = new THREE.DirectionalLight('#ffffff', 1.6);
+  key.position.set(-4, 6, 7);
+  scene.add(key);
+  const D = 13, near = 1;
+  const camera = new THREE.PerspectiveCamera();
+  camera.position.z = D;
+  camera.projectionMatrix.makePerspective(-BOX.x / D, BOX.x / D, BOX.top / D, BOX.bottom / D, near, 60);
+  camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert();
+
+  const laptop = new THREE.Group();
+  scene.add(laptop);
+  const shell = new THREE.MeshStandardMaterial({ color: '#4a505b', metalness: 0.85, roughness: 0.42 });
+  const dark = new THREE.MeshStandardMaterial({ color: '#0c0d10', metalness: 0.2, roughness: 0.5 });
+  const box = (w, h, d, r) => new RoundedBoxGeometry(w, h, d, 5, r);
+  laptop.add(new THREE.Mesh(box(LID_W, LID_H, THICK, 0.045), shell));
+  const tex = (cv) => Object.assign(new THREE.CanvasTexture(cv), { anisotropy: 16 });
+  const art = new THREE.Mesh(new THREE.PlaneGeometry(LID_W, LID_H), new THREE.ShaderMaterial({
+    uniforms: { uMap: { value: tex(out.lid) }, uFoil: { value: tex(out.foil) } }, transparent: true, depthWrite: false,
+    vertexShader: `varying vec2 vUv; varying vec3 vN;
+      void main() { vUv = uv; vN = normalize(normalMatrix * normal); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+    fragmentShader: `uniform sampler2D uMap, uFoil; varying vec2 vUv; varying vec3 vN;
+      float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+      void main() {
+        vec4 c = texture2D(uMap, vUv);
+        float foil = texture2D(uFoil, vUv).a;
+        float phase = dot(vUv, vec2(6.5, 3.0)) + dot(vN.xy, vec2(2.2, 1.7));
+        vec3 rainbow = 0.5 + 0.5 * cos(6.2831 * (phase + vec3(0.0, 0.33, 0.67)));
+        vec2 cell = floor(vUv * vec2(340.0, 223.0));
+        float glint = step(0.94, hash(cell)) * pow(0.5 + 0.5 * sin(hash(cell + 7.0) * 40.0 + phase * 22.0), 6.0);
+        vec3 screened = 1.0 - (1.0 - c.rgb) * (1.0 - rainbow * 0.55);
+        vec3 col = mix(c.rgb, screened * mix(vec3(1.0), rainbow, 0.35), 0.62 * foil) + glint * 0.5 * foil;
+        gl_FragColor = vec4(col, c.a);
+      }`
+  }));
+  art.position.z = THICK / 2 + 0.004;
+  laptop.add(art);
+  const bezel = new THREE.Mesh(new THREE.PlaneGeometry(LID_W - 0.1, LID_H - 0.1), dark);
+  bezel.rotation.y = Math.PI;
+  bezel.position.z = -THICK / 2 - 0.003;
+  laptop.add(bezel);
+
+  // what the laptop shows: a guide slide, full screen. The slide is 16:9 and the screen is taller, so its
+  // plain background carries on above and below.
+  {
+    const [cv, c] = canvas(2048, 1306);
+    const slide = new Image();
+    slide.src = 'slides/make-a-repo.webp';
+    await slide.decode();
+    c.fillStyle = 'rgb(230,215,214)';
+    c.fillRect(0, 0, 2048, 1306);
+    c.drawImage(slide, 0, 130);
+    const map = tex(cv);
+    map.colorSpace = THREE.SRGBColorSpace;
+    const display = new THREE.Mesh(new THREE.PlaneGeometry(LID_W - 0.3, LID_H - 0.3), new THREE.MeshBasicMaterial({ map, toneMapped: false }));
+    display.rotation.y = Math.PI;
+    display.position.z = -THICK / 2 - 0.008;
+    laptop.add(display);
+  }
+
+  // the base hinges off the bottom edge and points away from the lid's outside
+  const base = new THREE.Group();
+  base.position.set(0, -LID_H / 2, -THICK / 2);
+  base.rotation.x = -0.24;
+  laptop.add(base);
+  const deck = new THREE.Mesh(box(LID_W, 0.14, DEPTH, 0.06), shell);
+  deck.position.set(0, -0.05, -DEPTH / 2);
+  base.add(deck);
+  const span = LID_W - 0.6;
+  const rows = [14, 14, 13, 12, 11].map((n) => Array(n).fill(span / n));
+  rows.push([0.5, 0.5, span - 2, 0.5, 0.5]);
+  rows.forEach((row, r) => {
+    let x = -span / 2;
+    for (const w of row) {
+      const k = new THREE.Mesh(box(w - 0.045, 0.03, 0.21, 0.012), dark);
+      k.position.set(x + w / 2, 0.028, -0.36 - r * 0.255);
+      base.add(k);
+      x += w;
+    }
+  });
+  const pad = new THREE.Mesh(box(1.6, 0.01, 0.95, 0.005), new THREE.MeshStandardMaterial({ color: '#3d434d', metalness: 0.6, roughness: 0.35 }));
+  pad.position.set(0, 0.022, -2.38);
+  base.add(pad);
+
+  // corners of a rectangle on the laptop as fractions of the frame, or null when it faces away
+  const quad = (w, h, z, flip) => {
+    const q = [[-1, 1], [1, 1], [1, -1], [-1, -1]].map(([x, y]) => {
+      const v = new THREE.Vector3(((flip ? -x : x) * w) / 2, (y * h) / 2, z).applyMatrix4(laptop.matrixWorld).project(camera);
+      return [+((v.x + 1) / 2).toFixed(5), +((1 - v.y) / 2).toFixed(5)];
+    });
+    const area = (q[1][0] - q[0][0]) * (q[3][1] - q[0][1]) - (q[1][1] - q[0][1]) * (q[3][0] - q[0][0]);
+    return area > 0.004 ? q : null;
+  };
+
+  for (let i = 0; i < FRAMES; i++) {
+    const e = i / (FRAMES - 1); // even steps: the page ties the turn to scrolling
+    laptop.rotation.set(0.04 + 0.16 * e, e * (Math.PI - 0.24), -0.035 * (1 - e));
+    laptop.updateMatrixWorld(true);
+    const end = i === 0 || i === FRAMES - 1;
+    const PX = end ? 300 : 180;
+    renderer.setSize(BOX.x * 2 * PX, (BOX.top - BOX.bottom) * PX, false);
+    renderer.render(scene, camera);
+    const W = renderer.domElement.width, H = renderer.domElement.height;
+    let [cv, c] = canvas(W, H);
+    c.drawImage(renderer.domElement, 0, 0);
+    let crop = [0, 0, 1, 1];
+    if (!end) {
+      // trim the empty space so the decoded frames take less memory
+      const a = c.getImageData(0, 0, W, H).data;
+      let x0 = W, y0 = H, x1 = 0, y1 = 0;
+      for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (a[(y * W + x) * 4 + 3]) {
+        x0 = Math.min(x0, x); x1 = Math.max(x1, x + 1); y0 = Math.min(y0, y); y1 = Math.max(y1, y + 1);
+      }
+      const full = cv;
+      [cv, c] = canvas(x1 - x0, y1 - y0);
+      c.drawImage(full, -x0, -y0);
+      crop = [x0 / W, y0 / H, (x1 - x0) / W, (y1 - y0) / H];
+      Object.assign(spin, { width: W, height: H });
+    }
+    out[i === 0 ? 'laptop-front' : end ? 'laptop-back' : 'spin-' + i] = cv;
+    spin.frames.push({ crop, lid: quad(LID_W, LID_H, THICK / 2, false) });
+    if (end) {
+      // trimmed copies for phones
+      const a = c.getImageData(0, 0, W, H).data;
+      let x0 = W, y0 = H, x1 = 0, y1 = 0;
+      for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (a[(y * W + x) * 4 + 3] > 8) {
+        x0 = Math.min(x0, x); x1 = Math.max(x1, x + 1); y0 = Math.min(y0, y); y1 = Math.max(y1, y + 1);
+      }
+      const k = 1100 / (x1 - x0), [photo, pc] = canvas(1100, (y1 - y0) * k);
+      pc.imageSmoothingQuality = 'high';
+      pc.drawImage(cv, x0, y0, x1 - x0, y1 - y0, 0, 0, photo.width, photo.height);
+      out[i ? 'photo-screen' : 'photo-lid'] = photo;
+    }
+  }
+}
+delete out.lid;
+delete out.foil;
+
+document.body.append(...Object.values(out));
+window.spin = spin;
+window.baked = Object.fromEntries(Object.entries(out).map(([n, cv]) => [n, cv.toDataURL('image/webp', /^spin-/.test(n) ? 0.76 : 0.84)]));
+document.querySelector('button').onclick = () => {
+  const json = 'data:application/json,' + encodeURIComponent(JSON.stringify(spin));
+  const files = [...Object.entries(window.baked).map(([n, u]) => [n + '.webp', u]), ['spin.json', json]];
+  for (const [download, href] of files) Object.assign(document.createElement('a'), { href, download }).click();
+};
+</script>

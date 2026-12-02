@@ -1,0 +1,207 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Stickers - Hack Club</title>
+<meta name="description" content="Ship creative projects, earn tokens, and get free stickers mailed to you. A Hack Club program for teen coders.">
+<meta name="theme-color" content="#dfe3e8">
+<link rel="icon" href="stickers/logo.webp">
+<link rel="preload" href="fonts/wm.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+<script type="module" src="main.js"></script>
+<script type="module" src="globe.js"></script>
+</head>
+<body>
+
+<div class="clouds" aria-hidden="true"><canvas></canvas><canvas></canvas></div>
+<div class="dots" aria-hidden="true"></div>
+<div class="falling" aria-hidden="true">
+  <img src="baked/fall-ship.webp" alt="" decoding="async" style="--x:4.0%;--s:0.86;--a:38deg;--b:306deg;--d:154s;--t:-1.7s">
+  <img src="baked/fall-bmo.webp" alt="" decoding="async" style="--x:60.9%;--s:0.84;--a:3deg;--b:357deg;--d:125s;--t:-3.5s">
+  <img src="baked/fall-sprig.webp" alt="" decoding="async" style="--x:25.7%;--s:1.12;--a:-35deg;--b:208deg;--d:164s;--t:-7.8s">
+  <img src="baked/fall-nasa.webp" alt="" decoding="async" style="--x:82.6%;--s:0.91;--a:14deg;--b:-229deg;--d:171s;--t:-10.9s">
+  <img src="baked/fall-duck-on-boat.webp" alt="" decoding="async" style="--x:47.4%;--s:1.11;--a:35deg;--b:-363deg;--d:157s;--t:-14.6s">
+  <img src="baked/fall-orphmoji-yippee.webp" alt="" decoding="async" style="--x:12.3%;--s:0.90;--a:-3deg;--b:-375deg;--d:131s;--t:-14.9s">
+  <img src="baked/fall-juice-drink.webp" alt="" decoding="async" style="--x:69.2%;--s:0.93;--a:-6deg;--b:-307deg;--d:130s;--t:-17.6s">
+  <img src="baked/fall-burst.webp" alt="" decoding="async" style="--x:34.0%;--s:1.20;--a:-40deg;--b:174deg;--d:137s;--t:-21.4s">
+  <img src="baked/fall-pixel-orange.webp" alt="" decoding="async" style="--x:90.9%;--s:1.13;--a:-37deg;--b:-345deg;--d:133s;--t:-23.6s">
+  <img src="baked/fall-cassette-tape.webp" alt="" decoding="async" style="--x:55.7%;--s:1.06;--a:-40deg;--b:-435deg;--d:163s;--t:-32.4s">
+  <img src="baked/fall-boba-drops.webp" alt="" decoding="async" style="--x:20.6%;--s:0.86;--a:2deg;--b:-219deg;--d:137s;--t:-30.1s">
+  <img src="baked/fall-skullpup.webp" alt="" decoding="async" style="--x:77.5%;--s:1.21;--a:-30deg;--b:307deg;--d:157s;--t:-36.8s">
+  <img src="baked/fall-orphmoji-yippee.webp" alt="" decoding="async" style="--x:42.3%;--s:1.06;--a:-16deg;--b:-395deg;--d:150s;--t:-37.8s">
+  <img src="baked/fall-juice-drink.webp" alt="" decoding="async" style="--x:7.2%;--s:1.05;--a:-35deg;--b:-304deg;--d:163s;--t:-45.4s">
+  <img src="baked/fall-burst.webp" alt="" decoding="async" style="--x:64.0%;--s:1.19;--a:-6deg;--b:-237deg;--d:134s;--t:-39.8s">
+  <img src="baked/fall-pixel-orange.webp" alt="" decoding="async" style="--x:28.9%;--s:0.96;--a:-20deg;--b:-408deg;--d:140s;--t:-44.9s">
+  <img src="baked/fall-cassette-tape.webp" alt="" decoding="async" style="--x:85.7%;--s:0.85;--a:32deg;--b:-256deg;--d:162s;--t:-55.8s">
+  <img src="baked/fall-boba-drops.webp" alt="" decoding="async" style="--x:50.6%;--s:0.89;--a:17deg;--b:-285deg;--d:148s;--t:-54.2s">
+  <img src="baked/fall-skullpup.webp" alt="" decoding="async" style="--x:15.5%;--s:1.07;--a:-38deg;--b:366deg;--d:172s;--t:-64.5s">
+  <img src="baked/fall-ship.webp" alt="" decoding="async" style="--x:72.3%;--s:0.92;--a:-13deg;--b:-326deg;--d:132s;--t:-53.6s">
+  <img src="baked/fall-bmo.webp" alt="" decoding="async" style="--x:37.2%;--s:1.03;--a:40deg;--b:266deg;--d:144s;--t:-60.1s">
+  <img src="baked/fall-sprig.webp" alt="" decoding="async" style="--x:94.0%;--s:0.96;--a:31deg;--b:358deg;--d:149s;--t:-66.6s">
+  <img src="baked/fall-nasa.webp" alt="" decoding="async" style="--x:58.9%;--s:0.90;--a:-32deg;--b:333deg;--d:161s;--t:-75.7s">
+  <img src="baked/fall-duck-on-boat.webp" alt="" decoding="async" style="--x:23.8%;--s:1.05;--a:25deg;--b:445deg;--d:150s;--t:-72.1s">
+  <img src="baked/fall-boba-drops.webp" alt="" decoding="async" style="--x:80.6%;--s:0.82;--a:-19deg;--b:188deg;--d:143s;--t:-73.2s">
+  <img src="baked/fall-skullpup.webp" alt="" decoding="async" style="--x:45.5%;--s:1.07;--a:-7deg;--b:-237deg;--d:136s;--t:-70.9s">
+  <img src="baked/fall-ship.webp" alt="" decoding="async" style="--x:10.3%;--s:0.97;--a:17deg;--b:-384deg;--d:128s;--t:-70.3s">
+  <img src="baked/fall-bmo.webp" alt="" decoding="async" style="--x:67.2%;--s:1.02;--a:5deg;--b:241deg;--d:176s;--t:-99.6s">
+  <img src="baked/fall-sprig.webp" alt="" decoding="async" style="--x:32.1%;--s:0.85;--a:31deg;--b:409deg;--d:130s;--t:-76.5s">
+  <img src="baked/fall-nasa.webp" alt="" decoding="async" style="--x:88.9%;--s:1.20;--a:31deg;--b:381deg;--d:134s;--t:-81.2s">
+  <img src="baked/fall-duck-on-boat.webp" alt="" decoding="async" style="--x:53.8%;--s:0.84;--a:-5deg;--b:284deg;--d:170s;--t:-106.4s">
+  <img src="baked/fall-orphmoji-yippee.webp" alt="" decoding="async" style="--x:18.6%;--s:1.08;--a:-24deg;--b:-428deg;--d:158s;--t:-102.2s">
+  <img src="baked/fall-juice-drink.webp" alt="" decoding="async" style="--x:75.5%;--s:0.88;--a:-12deg;--b:-263deg;--d:174s;--t:-117.0s">
+  <img src="baked/fall-burst.webp" alt="" decoding="async" style="--x:40.4%;--s:0.88;--a:29deg;--b:250deg;--d:160s;--t:-111.0s">
+  <img src="baked/fall-pixel-orange.webp" alt="" decoding="async" style="--x:5.2%;--s:0.81;--a:28deg;--b:-338deg;--d:141s;--t:-101.6s">
+  <img src="baked/fall-cassette-tape.webp" alt="" decoding="async" style="--x:62.1%;--s:1.04;--a:29deg;--b:363deg;--d:152s;--t:-112.1s">
+  <img src="baked/fall-nasa.webp" alt="" decoding="async" style="--x:26.9%;--s:1.13;--a:-32deg;--b:184deg;--d:175s;--t:-132.8s">
+  <img src="baked/fall-duck-on-boat.webp" alt="" decoding="async" style="--x:83.8%;--s:0.83;--a:-28deg;--b:288deg;--d:131s;--t:-102.4s">
+  <img src="baked/fall-orphmoji-yippee.webp" alt="" decoding="async" style="--x:48.6%;--s:0.91;--a:-34deg;--b:-329deg;--d:171s;--t:-136.4s">
+  <img src="baked/fall-juice-drink.webp" alt="" decoding="async" style="--x:13.5%;--s:0.82;--a:33deg;--b:295deg;--d:148s;--t:-121.4s">
+  <img src="baked/fall-burst.webp" alt="" decoding="async" style="--x:70.4%;--s:1.06;--a:-34deg;--b:270deg;--d:164s;--t:-136.8s">
+  <img src="baked/fall-pixel-orange.webp" alt="" decoding="async" style="--x:35.2%;--s:0.83;--a:37deg;--b:-184deg;--d:127s;--t:-109.0s">
+  <img src="baked/fall-cassette-tape.webp" alt="" decoding="async" style="--x:92.1%;--s:1.12;--a:30deg;--b:236deg;--d:155s;--t:-135.8s">
+  <img src="baked/fall-boba-drops.webp" alt="" decoding="async" style="--x:56.9%;--s:1.23;--a:1deg;--b:-317deg;--d:130s;--t:-117.4s">
+  <img src="baked/fall-skullpup.webp" alt="" decoding="async" style="--x:21.8%;--s:1.20;--a:21deg;--b:-206deg;--d:149s;--t:-137.8s">
+  <img src="baked/fall-ship.webp" alt="" decoding="async" style="--x:78.7%;--s:0.85;--a:-24deg;--b:-280deg;--d:153s;--t:-143.5s">
+  <img src="baked/fall-bmo.webp" alt="" decoding="async" style="--x:43.5%;--s:1.13;--a:-30deg;--b:196deg;--d:129s;--t:-124.4s">
+  <img src="baked/fall-sprig.webp" alt="" decoding="async" style="--x:8.4%;--s:0.84;--a:-15deg;--b:347deg;--d:158s;--t:-154.7s">
+</div>
+<div id="ripples" aria-hidden="true"></div>
+
+<div id="desk" aria-hidden="true"></div>
+
+<header>
+  <a class="flag" href="https://hackclub.com"><img src="https://assets.hackclub.com/flag-orpheus-top.svg" alt="Hack Club" width="140" height="79"></a>
+  <nav>
+    <a href="#how">how it works</a>
+    <a href="#faq">questions</a>
+    <a class="solid" href="https://stickers.hackclub.com/catalog">catalog</a>
+  </nav>
+</header>
+
+<main>
+  <section class="hero" id="top">
+    <h1>stickers</h1>
+    <div class="piles" aria-hidden="true">
+      <img class="pile left" src="baked/pile-left.webp" alt="" width="874" height="1104" draggable="false">
+      <img class="pile right" src="baked/pile-right.webp" alt="" width="874" height="1104" draggable="false">
+      <img class="live" data-name="hcb-pumpkin" data-r="-6" src="stickers/hcb-pumpkin.webp" alt="" width="404" height="352" draggable="false" style="left:calc(-0.239 * var(--u));bottom:calc(-0.213 * var(--u) + var(--lift));width:calc(1.178 * var(--u));rotate:-6deg">
+      <img class="live" data-name="i-heart-hc" data-r="14" src="stickers/i-heart-hc.webp" alt="" width="393" height="404" draggable="false" style="left:calc(-0.018 * var(--u));bottom:calc(0.618 * var(--u) + var(--lift));width:calc(1.036 * var(--u));rotate:14deg">
+      <img class="live" data-name="hollow-orpheus" data-r="-3" src="stickers/hollow-orpheus.webp" alt="" width="319" height="404" draggable="false" style="left:calc(0.961 * var(--u));bottom:calc(0.131 * var(--u) + var(--lift));width:calc(0.977 * var(--u));rotate:-3deg">
+      <img class="live" data-name="cascade" data-r="-11" src="stickers/cascade.webp" alt="" width="404" height="348" draggable="false" style="left:calc(-0.089 * var(--u));bottom:calc(1.636 * var(--u) + var(--lift));width:calc(1.077 * var(--u));rotate:-11deg">
+      <img class="live" data-name="tamagotchi-sticker" data-r="17" src="stickers/tamagotchi-sticker.webp" alt="" width="356" height="404" draggable="false" style="left:calc(1.831 * var(--u));bottom:calc(-0.133 * var(--u) + var(--lift));width:calc(0.939 * var(--u));rotate:17deg">
+      <img class="live" data-name="fragile" data-r="-17" src="stickers/fragile.webp" alt="" width="300" height="404" draggable="false" style="left:calc(0.834 * var(--u));bottom:calc(1.157 * var(--u) + var(--lift));width:calc(0.732 * var(--u));rotate:-17deg">
+      <img class="live" data-name="ruby-263" data-r="11" src="stickers/ruby-263.webp" alt="" width="404" height="404" draggable="false" style="left:calc(0.875 * var(--u));bottom:calc(-0.325 * var(--u) + var(--lift));width:calc(0.850 * var(--u));rotate:11deg">
+      <img class="live" data-name="wildflower-organic" data-r="-6" src="stickers/wildflower-organic.webp" alt="" width="404" height="374" draggable="false" style="right:calc(-0.046 * var(--u));bottom:calc(1.245 * var(--u) + var(--lift));width:calc(1.091 * var(--u));rotate:-6deg">
+      <img class="live" data-name="pathfinder-map" data-r="17" src="stickers/pathfinder-map.webp" alt="" width="404" height="383" draggable="false" style="right:calc(0.635 * var(--u));bottom:calc(0.414 * var(--u) + var(--lift));width:calc(1.130 * var(--u));rotate:17deg">
+      <img class="live" data-name="onekey" data-r="-9" src="stickers/onekey.webp" alt="" width="345" height="404" draggable="false" style="right:calc(-0.035 * var(--u));bottom:calc(0.232 * var(--u) + var(--lift));width:calc(0.970 * var(--u));rotate:-9deg">
+      <img class="live" data-name="construct-heidi" data-r="-6" src="stickers/construct-heidi.webp" alt="" width="363" height="404" draggable="false" style="right:calc(0.876 * var(--u));bottom:calc(1.323 * var(--u) + var(--lift));width:calc(0.948 * var(--u));rotate:-6deg">
+      <img class="live" data-name="scheming" data-r="6" src="stickers/scheming.webp" alt="" width="318" height="404" draggable="false" style="right:calc(-0.049 * var(--u));bottom:calc(2.093 * var(--u) + var(--lift));width:calc(0.798 * var(--u));rotate:6deg">
+      <img class="live" data-name="sprig-holographic" data-r="-14" src="stickers/sprig-holographic.webp" alt="" width="404" height="163" draggable="false" style="right:calc(1.463 * var(--u));bottom:calc(-0.018 * var(--u) + var(--lift));width:calc(1.574 * var(--u));rotate:-14deg">
+      <img class="live" data-name="you-got-mail" data-r="6" src="stickers/you-got-mail.webp" alt="" width="544" height="515" draggable="false" style="right:calc(0.686 * var(--u));bottom:calc(-0.336 * var(--u) + var(--lift));width:calc(1.028 * var(--u));rotate:6deg">
+    </div>
+    <!-- put the YouTube video id in data-youtube, e.g. data-youtube="dQw4w9WgXcQ" -->
+    <div class="video" data-youtube=""><div class="soon"><svg viewBox="0 0 68 48" width="68" height="48" aria-hidden="true"><rect width="68" height="48" rx="13" fill="#f03"/><path d="M27 14v20l18-10z" fill="#fff"/></svg></div></div>
+    <div class="pitch">
+      <p>Make projects. Get stickers.</p>
+      <form method="GET" action="https://forms.hackclub.com/stickers-rsvp">
+        <input type="email" name="email" placeholder="your@email.com" aria-label="Email address" autocomplete="email">
+        <button type="submit">RSVP</button>
+      </form>
+    </div>
+  </section>
+
+  <section class="how" id="how" aria-label="How it works">
+<div id="stage">
+<div class="pin">
+<div id="laptop" data-pose="back">
+  <img loading="lazy" class="front" src="baked/laptop-front.webp" alt="A laptop covered in Hack Club stickers" width="2400" height="1830" draggable="false">
+  <canvas id="spin" aria-hidden="true"></canvas>
+  <img loading="lazy" class="back" src="baked/laptop-back.webp" alt="A laptop showing a guide slide full screen: Let's make a repo!" width="2400" height="1830" draggable="false">
+  <div id="lid" aria-hidden="true"></div>
+</div>
+</div>
+</div>
+    <article><img class="photo" src="baked/photo-screen.webp" alt="A laptop showing a guide slide: Let's make a repo!" width="1100" height="1017" loading="lazy"><h2>We'll teach you how to make your first project</h2><p>Never coded before? Start with a guide made by Hack Clubbers, then build anything you like.</p><p class="links"><a href="https://docs.google.com/presentation/d/1Bvlc6PLaPOWEu_K9H2rqyYPyxSbU_-iYkh6T2AW9Kf4/edit">Open these slides</a><a href="https://guides.hackclub.com">See all the guides</a></p></article>
+    <article>
+      <img class="photo" src="baked/photo-lid.webp" alt="A laptop covered in Hack Club stickers" width="1100" height="811" loading="lazy">
+      <h2>Your laptop can look like this</h2>
+      <p>You earn tokens for every hour you ship, and spend them on the stickers you actually want.</p>
+    </article>
+    <article class="mail">
+      <div>
+        <h2>We'll mail them to you</h2>
+        <p>All for free, shipping included (except customs fees). You just need to be between 13 and 18.</p>
+        <button type="button" id="resend">Send it again</button>
+      </div>
+      <div class="mailer" aria-hidden="true">
+        <div class="flip">
+          <div class="envelope">
+            <div class="paper back"></div>
+            <div class="drop">
+            <img src="stickers/burst.webp" alt="" loading="lazy" style="--x:27%;--y:62%;--from:-14deg;--to:12deg;--i:0">
+            <img src="stickers/boba-drops.webp" alt="" loading="lazy" style="--x:70%;--y:60%;--from:20deg;--to:-9deg;--i:1">
+            <img src="stickers/nasa.webp" alt="" loading="lazy" style="--x:48%;--y:66%;--from:-20deg;--to:6deg;--i:2">
+            <img src="stickers/orphmoji-yippee.webp" alt="" loading="lazy" style="--x:36%;--y:72%;--from:9deg;--to:-18deg;--i:3">
+            <img src="stickers/pixel-orange.webp" alt="" loading="lazy" style="--x:62%;--y:74%;--from:-8deg;--to:16deg;--i:4">
+            <img src="stickers/heidi-pleading.webp" alt="" loading="lazy" style="--x:50%;--y:56%;--from:16deg;--to:-5deg;--i:5">
+            </div>
+            <div class="paper pocket"></div>
+            <div class="flap"><div class="paper"></div></div>
+            <img class="stamp" src="stickers/you-got-mail.webp" alt="" loading="lazy">
+          </div>
+          <img class="address" src="mail/front.webp" alt="" width="1200" height="862" loading="lazy">
+        </div>
+      </div>
+    </article>
+    <article class="world">
+      <div>
+        <h2>We'll send stickers to your door, wherever you are</h2>
+        <p>From Hack Club HQ in Vermont all the way to <span class="place">you</span>.</p>
+      </div>
+      <div class="globe" aria-hidden="true">
+        <canvas></canvas>
+        <img class="letter" src="mail/front.webp" alt="" width="1200" height="862" loading="lazy">
+      </div>
+    </article>
+  </section>
+
+  <div class="edge" aria-hidden="true"></div>
+  <section class="faq" id="faq">
+    <h2>Got questions?</h2>
+    <div class="answers">
+      <details open><summary>Why stickers?</summary><p>We believe every Hack Clubber should have access to free and high-quality stickers. This program lets you choose what stickers you receive, so you get the ones you actually want.</p></details>
+      <details><summary>How do I get tokens?</summary><p>Ship creative, unique, high-quality projects through our dashboard and you'll receive a set amount of tokens per hour shipped. If your projects are REALLY cool, you might even get a token boost from your reviewer.</p></details>
+      <details><summary>What are sticker boxes?</summary><p>Our plan to bring monthly subscriptions to the YSWS model (lol). Every month in the shop, 10 hours' worth of tokens buys one sticker box with exclusive stickers, signed postcards, and more Hack Club goodies.</p></details>
+      <details><summary>Is this free?</summary><p>Yep, completely free! All it takes is your hard work and creativity. We'll also cover shipping (except customs fees).</p></details>
+      <details><summary>Who is eligible?</summary><p>You need to be between the ages of 13 and 18.</p></details>
+      <details><summary>Can I put stickers on my forehead?</summary><p>Legally, we can't stop you, and truthfully, we don't want to.</p></details>
+      <details><summary>Is this legit?</summary><p>Yep! Hack Club is the world's largest community of teenage makers, and a 501(c)(3) nonprofit. We've hosted programs like <a href="https://highseas.hackclub.com/">High Seas</a> and <a href="https://summer.hackclub.com/">Summer of Making</a>, which gave out prizes like devboards, keyboards, and even 3D printers. We're supported by donations from companies like GitHub and AMD, as well as generous individuals.</p></details>
+    </div>
+    <footer>made with &lt;3 <a href="https://hackclub.com">by teenagers, for teenagers</a></footer>
+    <img class="heap left" src="baked/heap-left.webp" alt="" width="874" height="966" loading="lazy" decoding="async">
+    <img class="heap right" src="baked/heap-right.webp" alt="" width="874" height="966" loading="lazy" decoding="async">
+    <div class="footer-live" aria-hidden="true">
+      <img class="live" data-name="soap" data-r="-8" src="stickers/soap.webp" alt="" width="404" height="386" loading="lazy" draggable="false" style="left:calc(-0.163 * var(--u));bottom:calc(-0.188 * var(--u));width:calc(1.125 * var(--u));rotate:-8deg">
+      <img class="live" data-name="hackaccino" data-r="10" src="stickers/hackaccino.webp" alt="" width="296" height="404" loading="lazy" draggable="false" style="left:calc(0.679 * var(--u));bottom:calc(-0.193 * var(--u));width:calc(0.942 * var(--u));rotate:10deg">
+      <img class="live" data-name="juice-mahjong" data-r="9" src="stickers/juice-mahjong.webp" alt="" width="404" height="399" loading="lazy" draggable="false" style="left:calc(-0.053 * var(--u));bottom:calc(0.653 * var(--u));width:calc(1.006 * var(--u));rotate:9deg">
+      <img class="live" data-name="polygon-popcorn" data-r="-12" src="stickers/polygon-popcorn.webp" alt="" width="356" height="404" loading="lazy" draggable="false" style="left:calc(1.431 * var(--u));bottom:calc(-0.133 * var(--u));width:calc(0.939 * var(--u));rotate:-12deg">
+      <img class="live" data-name="arrpheus" data-r="-5" src="stickers/arrpheus.webp" alt="" width="361" height="404" loading="lazy" draggable="false" style="left:calc(0.680 * var(--u));bottom:calc(0.668 * var(--u));width:calc(1.040 * var(--u));rotate:-5deg">
+      <img class="live" data-name="trashcan-heidi" data-r="6" src="stickers/trashcan-heidi.webp" alt="" width="279" height="404" loading="lazy" draggable="false" style="left:calc(-0.036 * var(--u));bottom:calc(1.318 * var(--u));width:calc(0.873 * var(--u));rotate:6deg">
+      <img class="live" data-name="sledding" data-r="-10" src="stickers/sledding.webp" alt="" width="360" height="404" loading="lazy" draggable="false" style="left:calc(-0.051 * var(--u));bottom:calc(2.150 * var(--u));width:calc(0.802 * var(--u));rotate:-10deg">
+      <img class="live" data-name="orpheus-ghost" data-r="7" src="stickers/orpheus-ghost.webp" alt="" width="312" height="404" loading="lazy" draggable="false" style="right:calc(-0.083 * var(--u));bottom:calc(-0.226 * var(--u));width:calc(0.967 * var(--u));rotate:7deg">
+      <img class="live" data-name="white-rabbit-candy" data-r="-12" src="stickers/white-rabbit-candy.webp" alt="" width="404" height="273" loading="lazy" draggable="false" style="right:calc(0.531 * var(--u));bottom:calc(-0.152 * var(--u));width:calc(1.338 * var(--u));rotate:-12deg">
+      <img class="live" data-name="juice-lucky-cat" data-r="10" src="stickers/juice-lucky-cat.webp" alt="" width="341" height="404" loading="lazy" draggable="false" style="right:calc(1.491 * var(--u));bottom:calc(-0.094 * var(--u));width:calc(0.919 * var(--u));rotate:10deg">
+      <img class="live" data-name="heidi-croft" data-r="-7" src="stickers/heidi-croft.webp" alt="" width="404" height="389" loading="lazy" draggable="false" style="right:calc(-0.061 * var(--u));bottom:calc(0.660 * var(--u));width:calc(1.121 * var(--u));rotate:-7deg">
+      <img class="live" data-name="roll-the-dice" data-r="12" src="stickers/roll-the-dice.webp" alt="" width="338" height="404" loading="lazy" draggable="false" style="right:calc(0.793 * var(--u));bottom:calc(0.603 * var(--u));width:calc(0.915 * var(--u));rotate:12deg">
+      <img class="live" data-name="cdpheus" data-r="8" src="stickers/cdpheus.webp" alt="" width="404" height="285" loading="lazy" draggable="false" style="right:calc(-0.125 * var(--u));bottom:calc(1.509 * var(--u));width:calc(1.250 * var(--u));rotate:8deg">
+      <img class="live" data-name="cursor" data-r="-9" src="stickers/cursor.webp" alt="" width="277" height="404" loading="lazy" draggable="false" style="right:calc(-0.002 * var(--u));bottom:calc(2.087 * var(--u));width:calc(0.704 * var(--u));rotate:-9deg">
+    </div>
+    <img class="peel-me" src="baked/peel-me.webp" alt="Peel me!" width="840" height="400" loading="lazy" draggable="false">
+  </section>
+</main>
+
+<canvas id="peel" aria-hidden="true"></canvas>
+
+</body>
+</html>
