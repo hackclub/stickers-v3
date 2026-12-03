@@ -5,18 +5,26 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Stickers - Hack Club</title>
 <meta name="description" content="Ship creative projects, earn tokens, and get free stickers mailed to you. A Hack Club program for teen coders.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Hack Club">
+<meta property="og:title" content="Stickers - Hack Club">
+<meta property="og:description" content="Make projects. Get stickers. Free stickers mailed to teen coders, wherever you are.">
+<meta property="og:image" content="https://raw.githubusercontent.com/hackclub/stickers-v3/main/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="The Hack Club logo and the word STICKERS above two piles of Hack Club stickers">
+<meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#dfe3e8">
-<link rel="icon" href="stickers/logo.webp">
+<link rel="icon" href="logo.webp">
 <link rel="preload" href="fonts/wm.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="style.css">
 <script type="module" src="main.js"></script>
-<script type="module" src="globe.js"></script>
 </head>
 <body>
 
 <div class="clouds" aria-hidden="true"><canvas></canvas><canvas></canvas></div>
 <div class="dots" aria-hidden="true"></div>
-<div class="falling" aria-hidden="true">
+<div class="falling" aria-hidden="true"><template>
   <img src="baked/fall-ship.webp" alt="" decoding="async" style="--x:4.0%;--s:0.86;--a:38deg;--b:306deg;--d:154s;--t:-1.7s">
   <img src="baked/fall-bmo.webp" alt="" decoding="async" style="--x:60.9%;--s:0.84;--a:3deg;--b:357deg;--d:125s;--t:-3.5s">
   <img src="baked/fall-sprig.webp" alt="" decoding="async" style="--x:25.7%;--s:1.12;--a:-35deg;--b:208deg;--d:164s;--t:-7.8s">
@@ -65,13 +73,13 @@
   <img src="baked/fall-ship.webp" alt="" decoding="async" style="--x:78.7%;--s:0.85;--a:-24deg;--b:-280deg;--d:153s;--t:-143.5s">
   <img src="baked/fall-bmo.webp" alt="" decoding="async" style="--x:43.5%;--s:1.13;--a:-30deg;--b:196deg;--d:129s;--t:-124.4s">
   <img src="baked/fall-sprig.webp" alt="" decoding="async" style="--x:8.4%;--s:0.84;--a:-15deg;--b:347deg;--d:158s;--t:-154.7s">
-</div>
+</template></div>
 <div id="ripples" aria-hidden="true"></div>
 
 <div id="desk" aria-hidden="true"></div>
 
 <header>
-  <a class="flag" href="https://hackclub.com"><img src="https://assets.hackclub.com/flag-orpheus-top.svg" alt="Hack Club" width="140" height="79"></a>
+  <a class="flag" href="https://hackclub.com"><img src="flag.svg" alt="Hack Club" width="140" height="79"></a>
   <nav>
     <a href="#how">how it works</a>
     <a href="#faq">questions</a>
@@ -81,32 +89,33 @@
 
 <main>
   <section class="hero" id="top">
-    <h1>stickers</h1>
+    <h1 aria-label="stickers"><span class="word" aria-hidden="true"><b style="--r:-5deg;--x:-0.004em;--y:0.004em;--k:1.04;z-index:1">s</b><b style="--r:-1deg;--x:0.0em;--y:-0.02em;--k:0.98;z-index:2">t</b><b style="--r:3.5deg;--x:0.012em;--y:0.014em;--k:0.97;z-index:1">i</b><b style="--r:1deg;--x:0.004em;--y:-0.006em;--k:1.03;z-index:2">c</b><b style="--r:-4deg;--x:0.0em;--y:0.014em;--k:1.0;z-index:1">k</b><b style="--r:-0.5deg;--x:0.014em;--y:-0.012em;--k:0.97;z-index:2">e</b><b style="--r:4.5deg;--x:0.006em;--y:0.012em;--k:1.02;z-index:3">r</b><b style="--r:-2.5deg;--x:-0.012em;--y:-0.014em;--k:1.03;z-index:1">s</b></span><img class="logo" src="logo-sticker.webp" alt="" width="546" height="546" draggable="false"></h1>
     <div class="piles" aria-hidden="true">
-      <img class="pile left" src="baked/pile-left.webp" alt="" width="874" height="1104" draggable="false">
-      <img class="pile right" src="baked/pile-right.webp" alt="" width="874" height="1104" draggable="false">
-      <img class="live" data-name="hcb-pumpkin" data-r="-6" src="stickers/hcb-pumpkin.webp" alt="" width="404" height="352" draggable="false" style="left:calc(-0.239 * var(--u));bottom:calc(-0.213 * var(--u) + var(--lift));width:calc(1.178 * var(--u));rotate:-6deg">
-      <img class="live" data-name="i-heart-hc" data-r="14" src="stickers/i-heart-hc.webp" alt="" width="393" height="404" draggable="false" style="left:calc(-0.018 * var(--u));bottom:calc(0.618 * var(--u) + var(--lift));width:calc(1.036 * var(--u));rotate:14deg">
-      <img class="live" data-name="hollow-orpheus" data-r="-3" src="stickers/hollow-orpheus.webp" alt="" width="319" height="404" draggable="false" style="left:calc(0.961 * var(--u));bottom:calc(0.131 * var(--u) + var(--lift));width:calc(0.977 * var(--u));rotate:-3deg">
-      <img class="live" data-name="cascade" data-r="-11" src="stickers/cascade.webp" alt="" width="404" height="348" draggable="false" style="left:calc(-0.089 * var(--u));bottom:calc(1.636 * var(--u) + var(--lift));width:calc(1.077 * var(--u));rotate:-11deg">
-      <img class="live" data-name="tamagotchi-sticker" data-r="17" src="stickers/tamagotchi-sticker.webp" alt="" width="356" height="404" draggable="false" style="left:calc(1.831 * var(--u));bottom:calc(-0.133 * var(--u) + var(--lift));width:calc(0.939 * var(--u));rotate:17deg">
-      <img class="live" data-name="fragile" data-r="-17" src="stickers/fragile.webp" alt="" width="300" height="404" draggable="false" style="left:calc(0.834 * var(--u));bottom:calc(1.157 * var(--u) + var(--lift));width:calc(0.732 * var(--u));rotate:-17deg">
-      <img class="live" data-name="ruby-263" data-r="11" src="stickers/ruby-263.webp" alt="" width="404" height="404" draggable="false" style="left:calc(0.875 * var(--u));bottom:calc(-0.325 * var(--u) + var(--lift));width:calc(0.850 * var(--u));rotate:11deg">
-      <img class="live" data-name="wildflower-organic" data-r="-6" src="stickers/wildflower-organic.webp" alt="" width="404" height="374" draggable="false" style="right:calc(-0.046 * var(--u));bottom:calc(1.245 * var(--u) + var(--lift));width:calc(1.091 * var(--u));rotate:-6deg">
-      <img class="live" data-name="pathfinder-map" data-r="17" src="stickers/pathfinder-map.webp" alt="" width="404" height="383" draggable="false" style="right:calc(0.635 * var(--u));bottom:calc(0.414 * var(--u) + var(--lift));width:calc(1.130 * var(--u));rotate:17deg">
-      <img class="live" data-name="onekey" data-r="-9" src="stickers/onekey.webp" alt="" width="345" height="404" draggable="false" style="right:calc(-0.035 * var(--u));bottom:calc(0.232 * var(--u) + var(--lift));width:calc(0.970 * var(--u));rotate:-9deg">
-      <img class="live" data-name="construct-heidi" data-r="-6" src="stickers/construct-heidi.webp" alt="" width="363" height="404" draggable="false" style="right:calc(0.876 * var(--u));bottom:calc(1.323 * var(--u) + var(--lift));width:calc(0.948 * var(--u));rotate:-6deg">
-      <img class="live" data-name="scheming" data-r="6" src="stickers/scheming.webp" alt="" width="318" height="404" draggable="false" style="right:calc(-0.049 * var(--u));bottom:calc(2.093 * var(--u) + var(--lift));width:calc(0.798 * var(--u));rotate:6deg">
-      <img class="live" data-name="sprig-holographic" data-r="-14" src="stickers/sprig-holographic.webp" alt="" width="404" height="163" draggable="false" style="right:calc(1.463 * var(--u));bottom:calc(-0.018 * var(--u) + var(--lift));width:calc(1.574 * var(--u));rotate:-14deg">
-      <img class="live" data-name="you-got-mail" data-r="6" src="stickers/you-got-mail.webp" alt="" width="544" height="515" draggable="false" style="right:calc(0.686 * var(--u));bottom:calc(-0.336 * var(--u) + var(--lift));width:calc(1.028 * var(--u));rotate:6deg">
+      <img class="pile left" src="baked/pile-left.webp" srcset="baked/pile-left-small.webp 480w, baked/pile-left.webp 874w" sizes="(max-width: 760px) 240px, 38vw" alt="" width="874" height="1104" draggable="false">
+      <img class="pile right" src="baked/pile-right.webp" srcset="baked/pile-right-small.webp 480w, baked/pile-right.webp 874w" sizes="(max-width: 760px) 240px, 38vw" alt="" width="874" height="1104" draggable="false">
+      <img class="live" data-name="hcb-pumpkin" data-r="-6" src="stickers/hcb-pumpkin.webp" srcset="baked/small-hcb-pumpkin.webp 168w, stickers/hcb-pumpkin.webp 404w" sizes="(max-width: 760px) 14vw, 190px" alt="" width="404" height="352" draggable="false" style="left:calc(-0.239 * var(--u));bottom:calc(-0.213 * var(--u) + var(--lift));width:calc(1.178 * var(--u));rotate:-6deg">
+      <img class="live" data-name="i-heart-hc" data-r="14" src="stickers/i-heart-hc.webp" srcset="baked/small-i-heart-hc.webp 168w, stickers/i-heart-hc.webp 393w" sizes="(max-width: 760px) 14vw, 190px" alt="" width="393" height="404" draggable="false" style="left:calc(-0.018 * var(--u));bottom:calc(0.618 * var(--u) + var(--lift));width:calc(1.036 * var(--u));rotate:14deg">
+      <img class="live" data-name="hollow-orpheus" data-r="-3" src="stickers/hollow-orpheus.webp" srcset="baked/small-hollow-orpheus.webp 168w, stickers/hollow-orpheus.webp 319w" sizes="(max-width: 760px) 14vw, 190px" alt="" width="319" height="404" draggable="false" style="left:calc(0.961 * var(--u));bottom:calc(0.131 * var(--u) + var(--lift));width:calc(0.977 * var(--u));rotate:-3deg">
+      <img class="live" data-name="cascade" data-r="-11" src="stickers/cascade.webp" srcset="baked/small-cascade.webp 168w, stickers/cascade.webp 404w" sizes="(max-width: 760px) 14vw, 190px" alt="" width="404" height="348" draggable="false" style="left:calc(-0.089 * var(--u));bottom:calc(1.636 * var(--u) + var(--lift));width:calc(1.077 * var(--u));rotate:-11deg">
+      <img class="live" data-name="tamagotchi-sticker" data-r="17" src="stickers/tamagotchi-sticker.webp" srcset="baked/small-tamagotchi-sticker.webp 168w, stickers/tamagotchi-sticker.webp 356w" sizes="(max-width: 760px) 14vw, 190px" alt="" width="356" height="404" draggable="false" style="left:calc(1.831 * var(--u));bottom:calc(-0.133 * var(--u) + var(--lift));width:calc(0.939 * var(--u));rotate:17deg">
+      <img class="live" data-name="fragile" data-r="-17" src="stickers/fragile.webp" srcset="baked/small-fragile.webp 168w, stickers/fragile.webp 300w" sizes="(max-width: 760px) 14vw, 190px" alt="" width="300" height="404" draggable="false" style="left:calc(0.834 * var(--u));bottom:calc(1.157 * var(--u) + var(--lift));width:calc(0.732 * var(--u));rotate:-17deg">
+      <img class="live" data-name="ruby-263" data-r="11" src="stickers/ruby-263.webp" srcset="baked/small-ruby-263.webp 168w, stickers/ruby-263.webp 404w" sizes="(max-width: 760px) 14vw, 190px" alt="" width="404" height="404" draggable="false" style="left:calc(0.875 * var(--u));bottom:calc(-0.325 * var(--u) + var(--lift));width:calc(0.850 * var(--u));rotate:11deg">
+      <img class="live" data-name="wildflower-organic" data-r="-6" src="stickers/wildflower-organic.webp" srcset="baked/small-wildflower-organic.webp 168w, stickers/wildflower-organic.webp 404w" sizes="(max-width: 760px) 14vw, 190px" alt="" width="404" height="374" draggable="false" style="right:calc(-0.046 * var(--u));bottom:calc(1.245 * var(--u) + var(--lift));width:calc(1.091 * var(--u));rotate:-6deg">
+      <img class="live" data-name="pathfinder-map" data-r="17" src="stickers/pathfinder-map.webp" srcset="baked/small-pathfinder-map.webp 168w, stickers/pathfinder-map.webp 404w" sizes="(max-width: 760px) 14vw, 190px" alt="" width="404" height="383" draggable="false" style="right:calc(0.635 * var(--u));bottom:calc(0.414 * var(--u) + var(--lift));width:calc(1.130 * var(--u));rotate:17deg">
+      <img class="live" data-name="onekey" data-r="-9" src="stickers/onekey.webp" srcset="baked/small-onekey.webp 168w, stickers/onekey.webp 345w" sizes="(max-width: 760px) 14vw, 190px" alt="" width="345" height="404" draggable="false" style="right:calc(-0.035 * var(--u));bottom:calc(0.232 * var(--u) + var(--lift));width:calc(0.970 * var(--u));rotate:-9deg">
+      <img class="live" data-name="construct-heidi" data-r="-6" src="stickers/construct-heidi.webp" srcset="baked/small-construct-heidi.webp 168w, stickers/construct-heidi.webp 363w" sizes="(max-width: 760px) 14vw, 190px" alt="" width="363" height="404" draggable="false" style="right:calc(0.876 * var(--u));bottom:calc(1.323 * var(--u) + var(--lift));width:calc(0.948 * var(--u));rotate:-6deg">
+      <img class="live" data-name="scheming" data-r="6" src="stickers/scheming.webp" srcset="baked/small-scheming.webp 168w, stickers/scheming.webp 318w" sizes="(max-width: 760px) 14vw, 190px" alt="" width="318" height="404" draggable="false" style="right:calc(-0.049 * var(--u));bottom:calc(2.093 * var(--u) + var(--lift));width:calc(0.798 * var(--u));rotate:6deg">
+      <img class="live" data-name="sprig-holographic" data-r="-14" src="stickers/sprig-holographic.webp" srcset="baked/small-sprig-holographic.webp 168w, stickers/sprig-holographic.webp 404w" sizes="(max-width: 760px) 14vw, 190px" alt="" width="404" height="163" draggable="false" style="right:calc(1.463 * var(--u));bottom:calc(-0.018 * var(--u) + var(--lift));width:calc(1.574 * var(--u));rotate:-14deg">
+      <img class="live" data-name="you-got-mail" data-r="6" src="stickers/you-got-mail.webp" srcset="baked/small-you-got-mail.webp 168w, stickers/you-got-mail.webp 544w" sizes="(max-width: 760px) 14vw, 190px" alt="" width="544" height="515" draggable="false" style="right:calc(0.686 * var(--u));bottom:calc(-0.336 * var(--u) + var(--lift));width:calc(1.028 * var(--u));rotate:6deg">
     </div>
     <!-- put the YouTube video id in data-youtube, e.g. data-youtube="dQw4w9WgXcQ" -->
     <div class="video" data-youtube=""><div class="soon"><svg viewBox="0 0 68 48" width="68" height="48" aria-hidden="true"><rect width="68" height="48" rx="13" fill="#f03"/><path d="M27 14v20l18-10z" fill="#fff"/></svg><p><strong>Not live, Coming soon!</strong><br>Managed by Euan Ripper</p></div></div>
     <div class="pitch">
       <p>Make projects. Get stickers.</p>
       <form method="GET" action="https://forms.hackclub.com/stickers-rsvp">
-        <input type="email" name="email" placeholder="your@email.com" aria-label="Email address" autocomplete="email">
+        <input type="email" name="email" placeholder="your@email.com" aria-label="Email address" aria-describedby="list-note" autocomplete="email">
         <button type="submit">RSVP</button>
+        <span class="tip" id="list-note"><span>&#10003; Signing up puts you on our email list, you can remove yourself <a href="https://email-tools.hackclub.com/" target="_blank" rel="noreferrer">here</a>.</span></span>
       </form>
     </div>
   </section>
@@ -115,16 +124,16 @@
 <div id="stage">
 <div class="pin">
 <div id="laptop" data-pose="back">
-  <img loading="lazy" class="front" src="baked/laptop-front.webp" alt="A laptop covered in Hack Club stickers" width="2400" height="1830" draggable="false">
+  <img loading="lazy" decoding="async" class="front" src="baked/laptop-front.webp" alt="A laptop covered in Hack Club stickers" width="2400" height="1830" draggable="false">
   <canvas id="spin" aria-hidden="true"></canvas>
-  <img loading="lazy" class="back" src="baked/laptop-back.webp" alt="A laptop showing a guide slide full screen: Let's make a repo!" width="2400" height="1830" draggable="false">
+  <img loading="lazy" decoding="async" class="back" src="baked/laptop-back.webp" alt="A laptop showing a guide slide full screen: Let's make a repo!" width="2400" height="1830" draggable="false">
   <div id="lid" aria-hidden="true"></div>
 </div>
 </div>
 </div>
-    <article><img class="photo" src="baked/photo-screen.webp" alt="A laptop showing a guide slide: Let's make a repo!" width="1100" height="1017" loading="lazy"><h2>We'll teach you how to make your first project</h2><p>Never coded before? Start with a guide made by Hack Clubbers, then build anything you like.</p><p class="links"><a href="https://docs.google.com/presentation/d/1Bvlc6PLaPOWEu_K9H2rqyYPyxSbU_-iYkh6T2AW9Kf4/edit">Open these slides</a><a href="https://guides.hackclub.com">See all the guides</a></p></article>
+    <article><img class="photo" decoding="async" src="baked/photo-screen.webp" alt="A laptop showing a guide slide: Let's make a repo!" width="1100" height="1017" loading="lazy"><h2>We'll teach you how to make your first project</h2><p>Never coded before? Start with a guide made by Hack Clubbers, then build anything you like.</p><p class="links"><a href="https://docs.google.com/presentation/d/1Bvlc6PLaPOWEu_K9H2rqyYPyxSbU_-iYkh6T2AW9Kf4/edit">Open these slides</a><a href="https://guides.hackclub.com">See all the guides</a></p></article>
     <article>
-      <img class="photo" src="baked/photo-lid.webp" alt="A laptop covered in Hack Club stickers" width="1100" height="811" loading="lazy">
+      <img class="photo" decoding="async" src="baked/photo-lid.webp" alt="A laptop covered in Hack Club stickers" width="1100" height="811" loading="lazy">
       <h2>Your laptop can look like this</h2>
       <p>You earn tokens for every hour you ship, and spend them on the stickers you actually want.</p>
     </article>
@@ -164,6 +173,19 @@
         <img class="letter" src="mail/front.webp" alt="" width="1200" height="862" loading="lazy">
       </div>
     </article>
+    <article class="start">
+      <div>
+        <h2>Start here:</h2>
+        <p>It will take 3 minutes to get set up, and once you're in, you join a network of 100k technical teenagers from around the world who are already building!</p>
+      </div>
+      <form class="join" method="GET" action="https://forms.hackclub.com/stickers-rsvp">
+        <h3>Sign up</h3>
+        <input type="email" name="email" placeholder="you@example.com" aria-label="Email address" autocomplete="email" required>
+        <button type="submit">Sign up</button>
+        <p>&#10003; Signing up puts you on our email list, you can remove yourself <a href="https://email-tools.hackclub.com/" target="_blank" rel="noreferrer">here</a>.</p>
+        <p>You can always <a href="https://hackclub.com/privacy-and-terms/" target="_blank" rel="noreferrer">view our privacy policy</a>.</p>
+      </form>
+    </article>
   </section>
 
   <div class="edge" aria-hidden="true"></div>
@@ -179,23 +201,23 @@
       <details><summary>Is this legit?</summary><p>Yep! Hack Club is the world's largest community of teenage makers, and a 501(c)(3) nonprofit. We've hosted programs like <a href="https://highseas.hackclub.com/">High Seas</a> and <a href="https://summer.hackclub.com/">Summer of Making</a>, which gave out prizes like devboards, keyboards, and even 3D printers. We're supported by donations from companies like GitHub and AMD, as well as generous individuals.</p></details>
     </div>
     <footer>made with &lt;3 <a href="https://hackclub.com">by teenagers, for teenagers</a><br><a href="https://hackclub.com/privacy-and-terms">Privacy Policy &amp; Terms</a> &middot; <a href="https://forms.hackclub.com/bounty">Fulfillment Bounty</a></footer>
-    <img class="heap left" src="baked/heap-left.webp" alt="" width="874" height="966" loading="lazy" decoding="async">
-    <img class="heap right" src="baked/heap-right.webp" alt="" width="874" height="966" loading="lazy" decoding="async">
+    <img class="heap left" src="baked/heap-left.webp" srcset="baked/heap-left-small.webp 480w, baked/heap-left.webp 874w" sizes="(max-width: 760px) 240px, 38vw" alt="" width="874" height="966" loading="lazy" decoding="async">
+    <img class="heap right" src="baked/heap-right.webp" srcset="baked/heap-right-small.webp 480w, baked/heap-right.webp 874w" sizes="(max-width: 760px) 240px, 38vw" alt="" width="874" height="966" loading="lazy" decoding="async">
     <div class="footer-live" aria-hidden="true">
-      <img class="live" data-name="soap" data-r="-8" src="stickers/soap.webp" alt="" width="404" height="386" loading="lazy" draggable="false" style="left:calc(-0.163 * var(--u));bottom:calc(-0.188 * var(--u));width:calc(1.125 * var(--u));rotate:-8deg">
-      <img class="live" data-name="hackaccino" data-r="10" src="stickers/hackaccino.webp" alt="" width="296" height="404" loading="lazy" draggable="false" style="left:calc(0.679 * var(--u));bottom:calc(-0.193 * var(--u));width:calc(0.942 * var(--u));rotate:10deg">
-      <img class="live" data-name="juice-mahjong" data-r="9" src="stickers/juice-mahjong.webp" alt="" width="404" height="399" loading="lazy" draggable="false" style="left:calc(-0.053 * var(--u));bottom:calc(0.653 * var(--u));width:calc(1.006 * var(--u));rotate:9deg">
-      <img class="live" data-name="polygon-popcorn" data-r="-12" src="stickers/polygon-popcorn.webp" alt="" width="356" height="404" loading="lazy" draggable="false" style="left:calc(1.431 * var(--u));bottom:calc(-0.133 * var(--u));width:calc(0.939 * var(--u));rotate:-12deg">
-      <img class="live" data-name="arrpheus" data-r="-5" src="stickers/arrpheus.webp" alt="" width="361" height="404" loading="lazy" draggable="false" style="left:calc(0.680 * var(--u));bottom:calc(0.668 * var(--u));width:calc(1.040 * var(--u));rotate:-5deg">
-      <img class="live" data-name="trashcan-heidi" data-r="6" src="stickers/trashcan-heidi.webp" alt="" width="279" height="404" loading="lazy" draggable="false" style="left:calc(-0.036 * var(--u));bottom:calc(1.318 * var(--u));width:calc(0.873 * var(--u));rotate:6deg">
-      <img class="live" data-name="sledding" data-r="-10" src="stickers/sledding.webp" alt="" width="360" height="404" loading="lazy" draggable="false" style="left:calc(-0.051 * var(--u));bottom:calc(2.150 * var(--u));width:calc(0.802 * var(--u));rotate:-10deg">
-      <img class="live" data-name="orpheus-ghost" data-r="7" src="stickers/orpheus-ghost.webp" alt="" width="312" height="404" loading="lazy" draggable="false" style="right:calc(-0.083 * var(--u));bottom:calc(-0.226 * var(--u));width:calc(0.967 * var(--u));rotate:7deg">
-      <img class="live" data-name="white-rabbit-candy" data-r="-12" src="stickers/white-rabbit-candy.webp" alt="" width="404" height="273" loading="lazy" draggable="false" style="right:calc(0.531 * var(--u));bottom:calc(-0.152 * var(--u));width:calc(1.338 * var(--u));rotate:-12deg">
-      <img class="live" data-name="juice-lucky-cat" data-r="10" src="stickers/juice-lucky-cat.webp" alt="" width="341" height="404" loading="lazy" draggable="false" style="right:calc(1.491 * var(--u));bottom:calc(-0.094 * var(--u));width:calc(0.919 * var(--u));rotate:10deg">
-      <img class="live" data-name="heidi-croft" data-r="-7" src="stickers/heidi-croft.webp" alt="" width="404" height="389" loading="lazy" draggable="false" style="right:calc(-0.061 * var(--u));bottom:calc(0.660 * var(--u));width:calc(1.121 * var(--u));rotate:-7deg">
-      <img class="live" data-name="roll-the-dice" data-r="12" src="stickers/roll-the-dice.webp" alt="" width="338" height="404" loading="lazy" draggable="false" style="right:calc(0.793 * var(--u));bottom:calc(0.603 * var(--u));width:calc(0.915 * var(--u));rotate:12deg">
-      <img class="live" data-name="cdpheus" data-r="8" src="stickers/cdpheus.webp" alt="" width="404" height="285" loading="lazy" draggable="false" style="right:calc(-0.125 * var(--u));bottom:calc(1.509 * var(--u));width:calc(1.250 * var(--u));rotate:8deg">
-      <img class="live" data-name="cursor" data-r="-9" src="stickers/cursor.webp" alt="" width="277" height="404" loading="lazy" draggable="false" style="right:calc(-0.002 * var(--u));bottom:calc(2.087 * var(--u));width:calc(0.704 * var(--u));rotate:-9deg">
+      <img class="live" data-name="soap" data-r="-8" src="stickers/soap.webp" srcset="baked/small-soap.webp 168w, stickers/soap.webp 404w" sizes="(max-width: 760px) 14vw, 190px" alt="" width="404" height="386" loading="lazy" draggable="false" style="left:calc(-0.163 * var(--u));bottom:calc(-0.188 * var(--u));width:calc(1.125 * var(--u));rotate:-8deg">
+      <img class="live" data-name="hackaccino" data-r="10" src="stickers/hackaccino.webp" srcset="baked/small-hackaccino.webp 168w, stickers/hackaccino.webp 296w" sizes="(max-width: 760px) 14vw, 190px" alt="" width="296" height="404" loading="lazy" draggable="false" style="left:calc(0.679 * var(--u));bottom:calc(-0.193 * var(--u));width:calc(0.942 * var(--u));rotate:10deg">
+      <img class="live" data-name="juice-mahjong" data-r="9" src="stickers/juice-mahjong.webp" srcset="baked/small-juice-mahjong.webp 168w, stickers/juice-mahjong.webp 404w" sizes="(max-width: 760px) 14vw, 190px" alt="" width="404" height="399" loading="lazy" draggable="false" style="left:calc(-0.053 * var(--u));bottom:calc(0.653 * var(--u));width:calc(1.006 * var(--u));rotate:9deg">
+      <img class="live" data-name="polygon-popcorn" data-r="-12" src="stickers/polygon-popcorn.webp" srcset="baked/small-polygon-popcorn.webp 168w, stickers/polygon-popcorn.webp 356w" sizes="(max-width: 760px) 14vw, 190px" alt="" width="356" height="404" loading="lazy" draggable="false" style="left:calc(1.431 * var(--u));bottom:calc(-0.133 * var(--u));width:calc(0.939 * var(--u));rotate:-12deg">
+      <img class="live" data-name="arrpheus" data-r="-5" src="stickers/arrpheus.webp" srcset="baked/small-arrpheus.webp 168w, stickers/arrpheus.webp 361w" sizes="(max-width: 760px) 14vw, 190px" alt="" width="361" height="404" loading="lazy" draggable="false" style="left:calc(0.680 * var(--u));bottom:calc(0.668 * var(--u));width:calc(1.040 * var(--u));rotate:-5deg">
+      <img class="live" data-name="trashcan-heidi" data-r="6" src="stickers/trashcan-heidi.webp" srcset="baked/small-trashcan-heidi.webp 168w, stickers/trashcan-heidi.webp 279w" sizes="(max-width: 760px) 14vw, 190px" alt="" width="279" height="404" loading="lazy" draggable="false" style="left:calc(-0.036 * var(--u));bottom:calc(1.318 * var(--u));width:calc(0.873 * var(--u));rotate:6deg">
+      <img class="live" data-name="sledding" data-r="-10" src="stickers/sledding.webp" srcset="baked/small-sledding.webp 168w, stickers/sledding.webp 360w" sizes="(max-width: 760px) 14vw, 190px" alt="" width="360" height="404" loading="lazy" draggable="false" style="left:calc(-0.051 * var(--u));bottom:calc(2.150 * var(--u));width:calc(0.802 * var(--u));rotate:-10deg">
+      <img class="live" data-name="orpheus-ghost" data-r="7" src="stickers/orpheus-ghost.webp" srcset="baked/small-orpheus-ghost.webp 168w, stickers/orpheus-ghost.webp 312w" sizes="(max-width: 760px) 14vw, 190px" alt="" width="312" height="404" loading="lazy" draggable="false" style="right:calc(-0.083 * var(--u));bottom:calc(-0.226 * var(--u));width:calc(0.967 * var(--u));rotate:7deg">
+      <img class="live" data-name="white-rabbit-candy" data-r="-12" src="stickers/white-rabbit-candy.webp" srcset="baked/small-white-rabbit-candy.webp 168w, stickers/white-rabbit-candy.webp 404w" sizes="(max-width: 760px) 14vw, 190px" alt="" width="404" height="273" loading="lazy" draggable="false" style="right:calc(0.531 * var(--u));bottom:calc(-0.152 * var(--u));width:calc(1.338 * var(--u));rotate:-12deg">
+      <img class="live" data-name="juice-lucky-cat" data-r="10" src="stickers/juice-lucky-cat.webp" srcset="baked/small-juice-lucky-cat.webp 168w, stickers/juice-lucky-cat.webp 341w" sizes="(max-width: 760px) 14vw, 190px" alt="" width="341" height="404" loading="lazy" draggable="false" style="right:calc(1.491 * var(--u));bottom:calc(-0.094 * var(--u));width:calc(0.919 * var(--u));rotate:10deg">
+      <img class="live" data-name="heidi-croft" data-r="-7" src="stickers/heidi-croft.webp" srcset="baked/small-heidi-croft.webp 168w, stickers/heidi-croft.webp 404w" sizes="(max-width: 760px) 14vw, 190px" alt="" width="404" height="389" loading="lazy" draggable="false" style="right:calc(-0.061 * var(--u));bottom:calc(0.660 * var(--u));width:calc(1.121 * var(--u));rotate:-7deg">
+      <img class="live" data-name="roll-the-dice" data-r="12" src="stickers/roll-the-dice.webp" srcset="baked/small-roll-the-dice.webp 168w, stickers/roll-the-dice.webp 338w" sizes="(max-width: 760px) 14vw, 190px" alt="" width="338" height="404" loading="lazy" draggable="false" style="right:calc(0.793 * var(--u));bottom:calc(0.603 * var(--u));width:calc(0.915 * var(--u));rotate:12deg">
+      <img class="live" data-name="cdpheus" data-r="8" src="stickers/cdpheus.webp" srcset="baked/small-cdpheus.webp 168w, stickers/cdpheus.webp 404w" sizes="(max-width: 760px) 14vw, 190px" alt="" width="404" height="285" loading="lazy" draggable="false" style="right:calc(-0.125 * var(--u));bottom:calc(1.509 * var(--u));width:calc(1.250 * var(--u));rotate:8deg">
+      <img class="live" data-name="cursor" data-r="-9" src="stickers/cursor.webp" srcset="baked/small-cursor.webp 168w, stickers/cursor.webp 277w" sizes="(max-width: 760px) 14vw, 190px" alt="" width="277" height="404" loading="lazy" draggable="false" style="right:calc(-0.002 * var(--u));bottom:calc(2.087 * var(--u));width:calc(0.704 * var(--u));rotate:-9deg">
     </div>
     <img class="peel-me" src="baked/peel-me.webp" alt="Peel me!" width="840" height="400" loading="lazy" draggable="false">
   </section>

@@ -3,7 +3,7 @@
 <title>bake</title>
 <!-- Dev tool, not linked from the site. Paints the images in /baked from /stickers.
      Serve the folder, open /bake.html, press the button, move the downloads into /baked. -->
-<style>@font-face { font-family: Departure; src: url(fonts/DepartureMono-Regular.woff); } canvas { max-width: 30vw; background: #889; margin: 4px; }</style>
+<style>canvas { max-width: 30vw; background: #889; margin: 4px; }</style>
 <script type="importmap">{ "imports": { "three": "./vendor/three.module.min.js" } }</script>
 <button>download all</button><br>
 <script type="module">
@@ -149,9 +149,20 @@ for (const f of ['ship', 'orphmoji-yippee', 'boba-drops', 'nasa', 'pixel-orange'
   out['peel-me'] = cv;
 }
 
-// ---- stipple background: the same jittered dots at two sizes (512px tiles), and the cloud that drifts between them
+// ---- phone-sized copies of the piles and the stickers on top of them
+const shrink = (img, w, name) => {
+  const iw = img.naturalWidth || img.width, ih = img.naturalHeight || img.height;
+  const [cv, c] = canvas(w, Math.round((ih * w) / iw));
+  c.imageSmoothingQuality = 'high';
+  c.drawImage(img, 0, 0, cv.width, cv.height);
+  out[name] = cv;
+};
+for (const f of LIVE) shrink(await load(f), 168, 'small-' + f);
+for (const f of ['pile-left', 'pile-right', 'heap-left', 'heap-right']) shrink(out[f], 480, f + '-small');
+
+// ---- stipple background: the same jittered dots at two sizes (256px tiles), and the cloud that drifts between them
 {
-  const S = 2, G = 8, N = 64;
+  const S = 2, G = 8, N = 32;
   const h = (x, y) => { const v = Math.sin(x * 127.1 + y * 311.7) * 43758.5453; return v - Math.floor(v); };
   for (const [name, r] of [['dots-big', 2.15], ['dots-small', 0.85]]) {
     const [cv, c] = canvas(N * G * S, N * G * S);

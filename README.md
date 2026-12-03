@@ -18,14 +18,20 @@ Then open http://localhost:5210.
 
 Put the YouTube video ID in `data-youtube=""` in `index.html`.
 
+## Sign-up links and link preview
+
+- The header form and the "Sign up" box both send the email to the RSVP form. Change both in `index.html` when sign-ups open.
+- `og.png` is the picture shown when someone shares the site. The `og:image` tag points at the copy on `main` in this repo, so it works wherever the site is hosted.
+
 ## What's where
 
 | Path | What it is |
 | --- | --- |
 | `index.html`, `style.css` | The page |
-| `main.js` | Sticker peeling, the laptop turn and the mailer animation |
+| `main.js` | The laptop turn and the mailer animation. Loads the two files below when they are needed |
+| `peel.js` | Sticker peeling. Desktop only, loaded the first time the mouse moves |
 | `shaders.js` | The page-curl shader, from [peeling-demo](https://github.com/EDRipper/peeling-demo) |
-| `globe.js` | The globe and its flight from Vermont |
+| `globe.js` | The globe and its flight from Vermont. Loaded as you scroll towards it |
 | `stickers/` | Small copies of catalog stickers, with names and artists in `manifest.json` |
 | `baked/` | Pre-rendered images: laptop frames, sticker piles, background dots and the globe mesh |
 | `bake.html` | Dev tool that makes everything in `baked/` except `globe.bin` |
