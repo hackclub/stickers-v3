@@ -266,14 +266,44 @@ function grab(x, y) {
   return true;
 }
 
+// ---------- title letters and logo: picked up and put down whole, no curl ----------
+const title = $('h1');
+let letter = null, letterTop = 10;
+function pickUp(el, e) {
+  const [x, y = 0] = (el.style.translate || '0 0').split(' ').map(parseFloat);
+  // kept in em, so a moved letter stays put relative to the title when the window is resized
+  letter = { el, em: parseFloat(getComputedStyle(title).fontSize), x, y, fromX: e.pageX, fromY: e.pageY };
+  el.style.zIndex = ++letterTop;
+  el.classList.add('up');
+  title.classList.add('loose');
+  document.body.classList.add('grabbing');
+}
+function carry(e) {
+  const { el, em, x, y, fromX, fromY } = letter;
+  el.style.translate = `${(x + (e.pageX - fromX) / em).toFixed(4)}em ${(y + (e.pageY - fromY) / em).toFixed(4)}em`;
+}
+function putDown() {
+  if (!letter) return;
+  letter.el.classList.remove('up');
+  letter = null;
+  document.body.classList.remove('grabbing');
+}
+
 addEventListener('pointerdown', (e) => {
   if (e.pointerType === 'touch' || e.button !== 0 || isUi(e.target)) return;
+  const el = e.target.closest('.word b, .logo');
+  // a sticker lying on top of a letter comes off first
   if (grab(e.clientX, e.clientY)) e.preventDefault();
+  else if (el && !landing) {
+    e.preventDefault();
+    pickUp(el, e);
+  }
 });
 addEventListener('pointermove', (e) => {
   if (e.pointerType === 'touch' || !peel) return;
   pointer.x = e.clientX;
   pointer.y = e.clientY;
+  if (letter) return carry(e);
   if (held || landing || spinning) return;
   const hit = isUi(e.target) ? null : pick(e.clientX, e.clientY);
   document.body.classList.toggle('grab', !!hit);
@@ -288,6 +318,11 @@ addEventListener('pointermove', (e) => {
     start();
   }
 }, { passive: true });
-addEventListener('pointerup', (e) => e.pointerType !== 'touch' && release());
-addEventListener('blur', release);
+const letGo = () => {
+  release();
+  putDown();
+};
+addEventListener('pointerup', (e) => e.pointerType !== 'touch' && letGo());
+addEventListener('pointercancel', letGo);
+addEventListener('blur', letGo);
 addEventListener('scroll', () => active && start(), { passive: true });

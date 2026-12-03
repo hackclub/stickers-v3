@@ -29,7 +29,7 @@ Put the YouTube video ID in `data-youtube=""` in `index.html`.
 | --- | --- |
 | `index.html`, `style.css` | The page |
 | `main.js` | The laptop turn and the mailer animation. Loads the two files below when they are needed |
-| `peel.js` | Sticker peeling. Desktop only, loaded the first time the mouse moves |
+| `peel.js` | Sticker peeling and the draggable title letters. Desktop only, loaded the first time the mouse moves |
 | `shaders.js` | The page-curl shader, from [peeling-demo](https://github.com/EDRipper/peeling-demo) |
 | `globe.js` | The globe and its flight from Vermont. Loaded as you scroll towards it |
 | `stickers/` | Small copies of catalog stickers, with names and artists in `manifest.json` |
@@ -55,7 +55,7 @@ python make_globe.py ../baked/globe.bin
 
 ## Visitor location
 
-When a visitor gets near the globe, their browser asks [geojs.io](https://www.geojs.io) for their rough location. That service sees their IP address. The page rounds the result to the nearest degree and does not store it. If the lookup fails, the globe picks a random city. See `locate()` in `globe.js`.
+When a visitor gets near the globe, their browser asks [geojs.io](https://www.geojs.io) for their rough location. That service sees their IP address. The page rounds the result to the nearest degree and does not store it. Visitors in the US see their state, and anyone within about 500 km of Vermont gets a lap of the world instead of a tiny hop. If the lookup fails, the globe picks a random city. See `locate()` in `globe.js`.
 
 ## Credits and licences
 

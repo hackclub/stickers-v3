@@ -54,19 +54,29 @@ function solid(tris) {
 const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
 const unit = (v) => v.map((c) => c / Math.hypot(...v));
 
-/** great circle hop between two places */
-function route(from, to) {
+/** angle between two places seen from the middle of the earth, in radians */
+const apart = (from, to) => {
   const a = point(from), b = point(to);
-  const angle = Math.max(0.02, Math.acos(Math.min(1, a[0] * b[0] + a[1] * b[1] + a[2] * b[2])));
-  const lift = 0.03 + 0.075 * angle;
+  return Math.acos(Math.min(1, a[0] * b[0] + a[1] * b[1] + a[2] * b[2]));
+};
+// within about 500 km of HQ the hop would be invisible, so the letter goes all the way round the world instead
+const isNear = (to) => apart(HQ, to) < 500 / 6371;
+
+/** great circle hop between two places, or the scenic route: once round eastwards */
+function route(from, to) {
+  const near = isNear(to), a = point(from), b = point(to);
+  const angle = Math.max(0.02, apart(from, to));
+  const lift = near ? 0.1 : 0.03 + 0.075 * angle;
   const at = (t) => {
-    const u = Math.sin((1 - t) * angle) / Math.sin(angle), v = Math.sin(t * angle) / Math.sin(angle);
     const r = 1.1 + lift * Math.sin(Math.PI * t);
+    if (near) return point([from[0] + (to[0] - from[0]) * t, from[1] + (to[1] - from[1] + 360) * t]).map((c) => c * r);
+    const u = Math.sin((1 - t) * angle) / Math.sin(angle), v = Math.sin(t * angle) / Math.sin(angle);
     return a.map((c, i) => (c * u + b[i] * v) * r);
   };
-  const side = unit(cross(a, b)), SEG = 72, R = 0.014, tris = [];
+  const SEG = near ? 220 : 72, R = 0.014, tris = [];
   const ring = (t) => {
-    const p = at(t), up = unit(p);
+    const p = at(t), up = unit(p), ahead = at(t + 0.001), behind = at(t - 0.001);
+    const side = unit(cross(up, ahead.map((c, i) => c - behind[i])));
     return [0, 1, 2, 3, 4].map((k) => {
       const c = Math.cos((k / 5) * 2 * Math.PI) * R, s = Math.sin((k / 5) * 2 * Math.PI) * R;
       return p.map((v, i) => v + side[i] * c + up[i] * s);
@@ -80,19 +90,24 @@ function route(from, to) {
     }
     r0 = r1;
   }
-  return { at, SEG, tube: solid(tris), from, to };
+  return { at, SEG, tube: solid(tris), from, to, fly: near ? FLY * 2 : FLY };
 }
 
 async function locate() {
   try {
     // rough position of the visitor's internet connection; we store nothing, and round it to a degree
     const r = await fetch('https://get.geojs.io/v1/ip/geo.json', { signal: AbortSignal.timeout(4000), referrerPolicy: 'no-referrer' });
-    const { latitude, longitude, country_code } = await r.json();
+    const { latitude, longitude, country_code, region } = await r.json();
     const to = [Math.round(latitude), Math.round(longitude)];
     if (!to.every(Number.isFinite)) throw 0;
-    if (/^[A-Z]{2}$/.test(country_code)) {
+    if (isNear(to)) {
+      place.parentElement.textContent = "You're practically next door to Hack Club HQ in Vermont! So your stickers are taking the scenic route.";
+    } else if (country_code === 'US') {
+      // HQ is in the US too, so name the state; without one the sentence just ends in "you"
+      if (region) place.textContent = region === 'District of Columbia' ? `the ${region}` : region;
+    } else if (/^[A-Z]{2}$/.test(country_code)) {
       const name = new Intl.DisplayNames(['en'], { type: 'region' }).of(country_code);
-      place.textContent = /^(US|GB|NL|AE|PH|CZ|DO|BS|MV)$/.test(country_code) ? `the ${name}` : name;
+      place.textContent = /^(GB|NL|AE|PH|CZ|DO|BS|MV)$/.test(country_code) ? `the ${name}` : name;
     }
     return to;
   } catch {
@@ -171,12 +186,12 @@ async function build() {
   };
 
   // everything on screen is a function of the clock, so it can pause, resume or redraw anywhere
-  const DONE = WAIT + FLY + LAND;
+  const DONE = WAIT + hop.fly + LAND;
   let clock = calm ? DONE : 0, last = 0, raf = 0;
   const render = () => {
-    const t = ease(Math.min(1, Math.max(0, clock - WAIT) / FLY));
+    const t = ease(Math.min(1, Math.max(0, clock - WAIT) / hop.fly));
     const [lat, lon] = latLon(hop.at(t)); // the view follows the letter
-    const landed = Math.max(0, clock - WAIT - FLY);
+    const landed = Math.max(0, clock - WAIT - hop.fly);
     draw(t, lat * 0.75, lon, landed ? 1.15 + 0.7 * Math.abs(Math.sin(landed * 4.5)) * Math.max(0, 1 - landed / LAND) : 0);
   };
   const frame = (now) => {

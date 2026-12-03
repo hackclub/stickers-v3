@@ -272,6 +272,13 @@ h1 { -webkit-text-stroke: 0.048em #fff; paint-order: stroke fill; stroke-linejoi
 .word b { position: relative; font-weight: 400; transform: translate(var(--x), var(--y)) rotate(var(--r)) scale(var(--k)); }
 .word b, .logo { filter: drop-shadow(0 0.012em 0.014em #16181d66); }
 .logo { rotate: 5deg; }
+/* draggable with a mouse (peel.js). Once something has moved, the title sits above the page but under placed stickers */
+@media (hover: hover) and (min-width: 761px) {
+  h1 { pointer-events: none; }
+  .word b, .logo { pointer-events: auto; cursor: grab; transition: scale 0.15s, filter 0.15s; }
+  h1.loose { z-index: 9; }
+  .word .up, .logo.up { scale: 1.08; filter: drop-shadow(0 0.05em 0.05em #16181d73); }
+}
 .how h2, .faq h2 { font-size: clamp(2rem, 4.4vw, 4.1rem); line-height: 1.02; }
 
 @media (max-width: 760px) {
