@@ -98,7 +98,10 @@ function showFrame(i) {
 const lidStep = document.querySelectorAll('.how article')[1];
 let turn = 0, lastTick = 0;
 const wanted = () => {
-  const t = clamp(1 - lidStep.getBoundingClientRect().top / innerHeight, 0, 1);
+  const raw = clamp(1 - lidStep.getBoundingClientRect().top / innerHeight, 0, 1);
+  // ease in and out of the turn, so it glides with the scroll and settles when the text is centred
+  // rather than whipping through linearly
+  const t = ease(raw);
   // rest exactly on a frame, so it is always sharp once it stops
   return calm ? Math.round(t) : Math.round(t * END) / END;
 };
