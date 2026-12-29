@@ -522,6 +522,12 @@ export function createApp({ config, db, fetch = globalThis.fetch, log = console 
   }
 
   async function handle(req, res) {
+    // The site lives at start.hack.club; stickers.hackclub.com is kept only to send old links there.
+    const host = (req.headers['x-forwarded-host'] || req.headers.host || '').split(',')[0].trim();
+    if (host === 'stickers.hackclub.com') {
+      res.writeHead(308, { location: `https://start.hack.club${req.url}` }).end();
+      return;
+    }
     res.setHeader('x-content-type-options', 'nosniff');
     res.setHeader('x-frame-options', 'DENY');
     res.setHeader('referrer-policy', 'strict-origin-when-cross-origin');
