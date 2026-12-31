@@ -41,6 +41,7 @@ export function openDb(path) {
       deleted_at INTEGER                    -- only for reviewed projects: hidden, but tokens and reviews are kept
     );
     CREATE INDEX IF NOT EXISTS projects_by_user ON projects (user_id);
+    CREATE INDEX IF NOT EXISTS projects_review_queue ON projects (status, deleted_at, shipped_at, id);
     CREATE TABLE IF NOT EXISTS reviews (
       id INTEGER PRIMARY KEY,
       project_id INTEGER NOT NULL REFERENCES projects(id),
@@ -51,6 +52,8 @@ export function openDb(path) {
       note TEXT NOT NULL,                   -- the maker sees this
       created_at INTEGER NOT NULL
     );
+    CREATE INDEX IF NOT EXISTS reviews_by_project ON reviews (project_id, id DESC);
+    CREATE INDEX IF NOT EXISTS reviews_by_project_decision ON reviews (project_id, decision);
     CREATE TABLE IF NOT EXISTS checklist (
       user_id INTEGER NOT NULL REFERENCES users(id),
       item TEXT NOT NULL,

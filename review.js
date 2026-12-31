@@ -4,13 +4,35 @@ import { api, day, el, hours, me } from './site.js';
 const $ = (q) => document.querySelector(q);
 const AI = { none: 'None', some: 'Some of it', most: 'Most of it' };
 let left = 0,
-  rate = null;
-const say = (n) => {
-  $('#count').textContent = n
-    ? `${n} ${n === 1 ? 'project is' : 'projects are'} waiting, oldest first.`
-    : 'Nothing is waiting. Nice work!';
-  $('#rest').hidden = n > 0;
+  shown = 0,
+  cursor = null,
+  rate = null,
+  loading = false;
+const say = () => {
+  $('#count').textContent = !left
+    ? 'Nothing is waiting. Nice work!'
+    : shown < left
+      ? `Showing ${shown} of ${left} waiting projects, oldest first.`
+      : `${left} ${left === 1 ? 'project is' : 'projects are'} waiting, oldest first.`;
+  $('#rest').hidden = left > 0;
+  $('#more').hidden = !cursor;
 };
+
+const trustChecks = new Map();
+const trustObserver =
+  typeof IntersectionObserver === 'undefined'
+    ? null
+    : new IntersectionObserver(
+        (entries) => {
+          for (const entry of entries) {
+            if (!entry.isIntersecting) continue;
+            trustObserver.unobserve(entry.target);
+            trustChecks.get(entry.target)?.();
+            trustChecks.delete(entry.target);
+          }
+        },
+        { rootMargin: '300px' }
+      );
 
 // links come from the maker, and the server only lets http and https through
 const link = (href) =>
@@ -19,23 +41,26 @@ const link = (href) =>
 function card(p) {
   const total = p.shipped_seconds / 3600;
   const fresh = Math.max(0, Math.round((total - p.paid_hours) * 10) / 10);
-  const trust = el('dd', {}, 'Checking...');
-  api(`review/${p.id}/trust`).then(
-    (r) => {
-      trust.textContent =
-        {
-          red: 'Banned (red)',
-          yellow: 'Suspicious (yellow)',
-          green: 'Trusted (green)',
-          blue: 'Not scored (blue)',
-        }[r.trust] ??
-        r.trust ??
-        'Unknown';
-    },
-    () => {
-      trust.textContent = 'Unknown';
-    }
-  );
+  const trust = el('dd', {}, 'Not checked yet');
+  const checkTrust = () => {
+    trust.textContent = 'Checking...';
+    api(`review/${p.id}/trust`).then(
+      (r) => {
+        trust.textContent =
+          {
+            red: 'Banned (red)',
+            yellow: 'Suspicious (yellow)',
+            green: 'Trusted (green)',
+            blue: 'Not scored (blue)',
+          }[r.trust] ??
+          r.trust ??
+          'Unknown';
+      },
+      () => {
+        trust.textContent = 'Unknown';
+      }
+    );
+  };
   const fact = (k, v) => [
     el('dt', {}, k),
     v instanceof Node && v.tagName === 'DD' ? v : el('dd', {}, v),
@@ -118,7 +143,9 @@ function card(p) {
     try {
       await api(`review/${p.id}`, { method: 'POST', body: Object.fromEntries(new FormData(form)) });
       sheet.remove();
-      say(--left);
+      left = Math.max(0, left - 1);
+      shown = Math.max(0, shown - 1);
+      say();
     } catch (err) {
       for (const [k, text] of Object.entries(err.fields ?? {}))
         form.querySelector(`[data-field=${k}]`)?.append(el('p.error', {}, text));
@@ -178,6 +205,10 @@ function card(p) {
     ),
     form
   );
+  if (trustObserver) {
+    trustChecks.set(sheet, checkTrust);
+    trustObserver.observe(sheet);
+  } else checkTrust();
   return sheet;
 }
 
@@ -187,13 +218,31 @@ if (!user?.reviewer)
     ? 'Only reviewers can see this page.'
     : 'Sign in as a reviewer to see this page.';
 else {
+  $('#more').addEventListener('click', loadPage);
+  await loadPage();
+}
+
+async function loadPage() {
+  if (loading) return;
+  loading = true;
+  const more = $('#more');
+  more.disabled = true;
+  more.textContent = 'Loading...';
   try {
-    const r = await api('review');
-    left = r.projects.length;
+    const path = cursor ? `review?cursor=${encodeURIComponent(cursor)}` : 'review';
+    const r = await api(path);
+    left = r.total;
+    cursor = r.next_cursor;
     rate = r.tokens_per_hour;
-    say(left);
-    $('#queue').append(...r.projects.map(card));
+    const cards = r.projects.map(card);
+    shown += cards.length;
+    $('#queue').append(...cards);
+    say();
   } catch (e) {
     $('#count').textContent = e.message;
+  } finally {
+    loading = false;
+    more.disabled = false;
+    more.textContent = 'Load more';
   }
 }

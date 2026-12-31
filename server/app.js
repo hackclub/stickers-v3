@@ -11,6 +11,7 @@ const ROOT = join(import.meta.dirname, '..');
 const DAY = 24 * 3600 * 1000;
 const SESSION_DAYS = 30;
 const MAX_SHOT = 5 * 1024 * 1024;
+const REVIEW_PAGE_SIZE = 20;
 
 // Only these are ever served. Everything else in the repo (server code, .env, the database) stays private.
 const PUBLIC_DIRS = new Set(['baked', 'doodles', 'fonts', 'guides', 'mail', 'slides', 'stickers']);
@@ -425,14 +426,40 @@ export function createApp({ config, db, fetch = globalThis.fetch, log = console 
   }
 
   // ---------- reviewing ----------
-  function queue() {
-    return db
-      .all(
-        `SELECT projects.*, users.name AS maker, users.slack_id AS maker_slack, users.verification, users.eligible,
+  function queue(cursor) {
+    let after = null;
+    if (cursor !== null) {
+      const match = String(cursor).match(/^(\d+):(\d+)$/);
+      if (!match || !match.slice(1).every((n) => Number.isSafeInteger(Number(n))))
+        throw new Oops(400, 'That review page is invalid.');
+      after = { shippedAt: Number(match[1]), id: Number(match[2]) };
+    }
+
+    const total = db.get(
+      "SELECT COUNT(*) AS n FROM projects WHERE status = 'shipped' AND deleted_at IS NULL"
+    ).n;
+    const where = ["projects.status = 'shipped'", 'projects.deleted_at IS NULL'];
+    const args = [];
+    if (after) {
+      where.push('(projects.shipped_at > ? OR (projects.shipped_at = ? AND projects.id > ?))');
+      args.push(after.shippedAt, after.shippedAt, after.id);
+    }
+    const rows = db.all(
+      `SELECT projects.*, users.name AS maker, users.slack_id AS maker_slack, users.verification, users.eligible,
       (SELECT COALESCE(SUM(hours), 0) FROM reviews WHERE project_id = projects.id AND decision = 'approved') AS paid_hours
-      FROM projects JOIN users ON users.id = user_id WHERE status = 'shipped' AND deleted_at IS NULL ORDER BY shipped_at`
-      )
-      .map(show);
+      FROM projects JOIN users ON users.id = projects.user_id WHERE ${where.join(' AND ')}
+      ORDER BY projects.shipped_at, projects.id LIMIT ?`,
+      ...args,
+      REVIEW_PAGE_SIZE + 1
+    );
+    const hasMore = rows.length > REVIEW_PAGE_SIZE;
+    if (hasMore) rows.pop();
+    const last = rows.at(-1);
+    return {
+      projects: rows.map(show),
+      total,
+      next_cursor: hasMore ? `${last.shipped_at}:${last.id}` : null,
+    };
   }
 
   async function review(reviewer, id, input) {
@@ -733,7 +760,10 @@ export function createApp({ config, db, fetch = globalThis.fetch, log = console 
 
       if (is('GET', '/api/review')) {
         await needReviewer(req);
-        return json(res, { projects: queue(), tokens_per_hour: config.tokensPerHour });
+        return json(res, {
+          ...queue(url.searchParams.get('cursor')),
+          tokens_per_hour: config.tokensPerHour,
+        });
       }
       if ((m = pathname.match(/^\/api\/review\/(\d{1,15})(\/trust)?$/))) {
         const reviewer = await needReviewer(req),

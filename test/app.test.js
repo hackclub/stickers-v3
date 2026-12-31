@@ -460,6 +460,31 @@ test('shipping, review, tokens, and shipping an update', async () => {
   assert.equal((await sam.call('me')).body.user.tokens, 20, 'rejections pay nothing');
 });
 
+test('review queue pages oldest first', async () => {
+  const sam = await signIn('sam'),
+    rev = await signIn('rev');
+  const ids = [];
+  for (let i = 0; i < 21; i++) {
+    const { id } = await shipped(sam, { name: `Project ${i}` });
+    ids.push(id);
+  }
+
+  const first = await rev.call('review');
+  assert.equal(first.body.total, 21);
+  assert.equal(first.body.projects.length, 20);
+  assert.deepEqual(
+    first.body.projects.map((p) => p.id),
+    ids.slice(0, 20)
+  );
+  assert.ok(first.body.next_cursor);
+
+  const next = await rev.call(`review?cursor=${encodeURIComponent(first.body.next_cursor)}`);
+  assert.equal(next.body.projects.length, 1);
+  assert.equal(next.body.projects[0].id, ids[20]);
+  assert.equal(next.body.next_cursor, null);
+  assert.equal((await rev.call('review?cursor=bad')).status, 400);
+});
+
 test('deleting a project: unreviewed ones go for good, reviewed ones keep their tokens', async () => {
   const sam = await signIn('sam'),
     eve = await signIn('eve'),
