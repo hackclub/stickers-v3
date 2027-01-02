@@ -34,7 +34,9 @@ const search = $('#search'),
   events = $('#event'),
   count = $('#count'),
   wall = $('#wall'),
+  retry = $('#retry'),
   more = $('#more');
+const batchSize = () => (mobile.matches ? 24 : 60);
 let stickers = [],
   matches = [];
 
@@ -66,18 +68,18 @@ function card(s) {
   );
   return node;
 }
-function filter() {
+function filter(limit = batchSize()) {
   const words = search.value.toLowerCase().split(/\s+/).filter(Boolean);
   matches = stickers.filter(
     (s) => (!events.value || s.event === events.value) && words.every((w) => s.words.includes(w))
   );
   wall.replaceChildren();
   more.parentElement.hidden = !matches.length;
-  loadMore();
+  loadMore(limit);
 }
-function loadMore() {
+function loadMore(limit) {
   const start = wall.childElementCount;
-  const batch = matches.slice(start, start + (mobile.matches ? 24 : 60));
+  const batch = matches.slice(start, start + limit);
   wall.append(...batch.map((s) => (s.node ??= card(s))));
   const shown = wall.childElementCount;
   const total = matches.length;
@@ -85,25 +87,70 @@ function loadMore() {
   count.textContent = total
     ? `${shown < total ? `${shown} of ` : ''}${total} ${total === 1 ? 'sticker' : 'stickers'}`
     : 'No stickers match that. Try another word.';
+  try {
+    sessionStorage.setItem(
+      'catalog',
+      JSON.stringify({ q: search.value, event: events.value, shown })
+    );
+  } catch {
+    // Browsing still works when storage is blocked.
+  }
 }
-try {
-  const result = await api('stickers');
-  stickers = result.stickers.map((s) => ({
-    ...s,
-    words: [s.name, s.artist, s.event, s.shiny && 'shiny', s.sheet && 'sheet']
-      .filter(Boolean)
-      .join(' ')
-      .toLowerCase(),
-  }));
-  events.append(
-    ...[...new Set(stickers.map((s) => s.event).filter(Boolean))]
-      .sort((a, b) => a.localeCompare(b))
-      .map((e) => el('option', { value: e }, e))
-  );
-  filter();
-  search.addEventListener('input', filter);
-  events.addEventListener('change', filter);
-  more.addEventListener('click', loadMore);
-} catch (e) {
-  count.textContent = e.message;
+async function loadCatalog() {
+  retry.disabled = true;
+  count.textContent = 'Getting the stickers...';
+  try {
+    const result = await api('stickers');
+    if (!Array.isArray(result.stickers)) throw new Error("We couldn't load the sticker catalog.");
+    if (!result.stickers.length) {
+      count.textContent = 'There are no stickers in the catalog yet.';
+      return;
+    }
+    stickers = result.stickers.map((s) => ({
+      ...s,
+      words: [s.name, s.artist, s.event, s.shiny && 'shiny', s.sheet && 'sheet']
+        .filter(Boolean)
+        .join(' ')
+        .toLowerCase(),
+    }));
+    events.append(
+      ...[...new Set(stickers.map((s) => s.event).filter(Boolean))]
+        .sort((a, b) => a.localeCompare(b))
+        .map((e) => el('option', { value: e }, e))
+    );
+    let saved;
+    try {
+      saved = JSON.parse(sessionStorage.getItem('catalog'));
+    } catch {
+      // Start fresh if the saved search is unavailable.
+    }
+    search.value = saved?.q || '';
+    events.value = saved?.event || '';
+    if (events.selectedIndex < 0) {
+      events.selectedIndex = 0;
+      saved = null;
+    }
+    search.disabled = events.disabled = false;
+    filter(Number.isSafeInteger(saved?.shown) && saved.shown > 0 ? saved.shown : batchSize());
+    if (!retry.hidden) search.focus();
+  } catch (e) {
+    count.textContent = e.message;
+  } finally {
+    retry.hidden = !search.disabled;
+    retry.disabled = false;
+  }
 }
+
+search.oninput = () => filter();
+events.onchange = () => filter();
+retry.onclick = loadCatalog;
+more.onclick = (e) => {
+  const first = wall.childElementCount;
+  loadMore(batchSize());
+  if (e.detail === 0 || more.hidden) {
+    const card = wall.children[first];
+    card.tabIndex = -1;
+    card.focus();
+  }
+};
+loadCatalog();

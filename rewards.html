@@ -60,18 +60,20 @@
             ><input
               id="search"
               type="search"
+              disabled
               placeholder="Name, artist or event"
               autocomplete="off"
             />
           </div>
           <div class="field">
             <label for="event">Event</label
-            ><select id="event">
+            ><select id="event" disabled>
               <option value="">All events</option>
             </select>
           </div>
         </div>
         <p id="count" role="status">Getting the stickers...</p>
+        <button class="btn plain" id="retry" type="button" hidden>Retry</button>
         <ul class="wall" id="wall"></ul>
         <p class="catalog-actions" hidden>
           <button class="btn plain" id="more" type="button" aria-controls="wall">
