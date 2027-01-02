@@ -41,6 +41,10 @@ export function loadConfig(env = process.env) {
       .split(',')
       .map((s) => s.trim())
       .filter(Boolean),
+    admins: (env.ADMIN_SLACK_IDS || '')
+      .split(',')
+      .map((s) => s.trim())
+      .filter(Boolean),
     tourUrl: env.TOUR_URL || 'https://welcome.hackclub.com/program/stickers',
     programStart: env.PROGRAM_START || '',
     tokensPerHour: Number(env.TOKENS_PER_HOUR) || null,

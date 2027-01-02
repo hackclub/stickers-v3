@@ -43,6 +43,7 @@ beforeEach(() => {
       AIRTABLE_BASE_ID: 'app',
       AIRTABLE_STICKER_DB_TABLE_ID: 'tbl',
       REVIEWER_SLACK_IDS: 'UREV',
+      ADMIN_SLACK_IDS: 'UADMIN',
       DATA_DIR: dir,
     }),
     dev: false,
@@ -221,6 +222,280 @@ test('signing out ends the session on the server', async () => {
   assert.equal((await sam.call('me')).body.user.name, 'sam');
   await sam.call('logout', 'POST');
   assert.equal((await sam.call('me')).body.user, null);
+});
+
+test('admin tools stay behind a separate server-side role', async () => {
+  const maker = await signIn('sam');
+  const reviewer = await signIn('rev');
+  const admin = await signIn('admin');
+  assert.equal((await maker.call('me')).body.user.admin, false);
+  assert.equal((await reviewer.call('me')).body.user.admin, false);
+  assert.equal((await admin.call('me')).body.user.admin, true);
+  assert.equal((await maker.call('admin/overview')).status, 403);
+  assert.equal((await reviewer.call('admin/overview')).status, 403);
+  assert.equal((await go('/api/admin/overview')).status, 401);
+  for (const path of ['/admin.html', '/%61dmin.html', '/ADMIN.html']) {
+    const signedOutPage = await go(path);
+    assert.equal(signedOutPage.status, 302);
+    assert.equal(signedOutPage.headers.get('location'), '/auth/login?next=%2Fadmin.html');
+    for (const account of [maker, reviewer]) {
+      const protectedPage = await go(path, { headers: { cookie: account.session } });
+      assert.equal(protectedPage.status, 302);
+      assert.equal(protectedPage.headers.get('location'), '/dashboard.html');
+    }
+  }
+  const adminPage = await go('/admin.html', { headers: { cookie: admin.session } });
+  assert.equal(adminPage.status, 200);
+  assert.match(adminPage.headers.get('cache-control'), /no-store/);
+  assert.match(adminPage.headers.get('content-security-policy'), /default-src 'self'/);
+  assert.match(await adminPage.text(), /Ban history/);
+  assert.equal((await admin.call('review')).status, 403);
+  await admin.call('logout', 'POST');
+  assert.equal((await admin.call('admin/overview')).status, 401);
+});
+
+test('an empty admin list denies access even with an existing session', async () => {
+  const admin = await signIn('admin');
+  const config = loadConfig({ BASE_URL: base, DATA_DIR: dir });
+  app = createApp({ config, db, fetch: world.fetch, log: quiet });
+  assert.equal((await admin.call('me')).body.user.admin, false);
+  assert.equal((await admin.call('admin/overview')).status, 403);
+  assert.equal((await admin.call('admin/people/2/ban', 'POST', {})).status, 403);
+  assert.equal((await go('/data/admin-preview.cjs')).status, 404);
+});
+
+test('a development Slack ID cannot grant admin access', async () => {
+  const account = await signIn('admin');
+  const ids = { DEV_SLACK_ID: 'UADMIN', ADMIN_SLACK_IDS: 'UADMIN' };
+  assert.throws(() => loadConfig({ ...ids, BASE_URL: 'https://stickers.test' }), /localhost/);
+  const config = loadConfig({ ...ids, BASE_URL: base, DATA_DIR: dir });
+  app = createApp({ config, db, fetch: world.fetch, log: quiet });
+  assert.equal((await account.call('me')).body.user.admin, false);
+  assert.equal((await account.call('admin/overview')).status, 403);
+});
+
+test('admin overview shows limited queue and review summaries without account details', async () => {
+  const maker = await signIn('sam');
+  const first = await shipped(maker);
+  const reviewer = await signIn('rev');
+  await reviewer.call(`review/${first.id}`, 'POST', {
+    decision: 'approved',
+    hours: 1,
+    tokens: 2,
+    note: 'Nice work, the game runs correctly.',
+  });
+  await shipped(maker);
+  await maker.call('projects', 'POST', { name: "Sam's new game" });
+  const admin = await signIn('admin');
+  const result = await admin.call('admin/overview');
+  assert.equal(result.status, 200);
+  assert.deepEqual(result.body.counts, {
+    all: 3,
+    draft: 1,
+    submitted: 2,
+    approved: 1,
+    waiting: 1,
+    changes: 0,
+    decided: 1,
+    rejected: 0,
+    paused: 0,
+  });
+  assert.equal(result.body.rows.length, 1);
+  assert.equal(result.body.rows[0].maker, 'sam');
+  assert.equal(result.body.recent[0].reviewer, 'rev');
+  assert.equal(result.body.recent[0].tokens, 2);
+  assert.ok(!JSON.stringify(result.body).includes('slack_id'));
+  assert.ok(!JSON.stringify(result.body).includes('email'));
+  await maker.call(`projects/${first.id}/ship`, 'POST');
+  const { body } = await admin.call('admin/overview');
+  assert.equal(body.counts.submitted, 2);
+  assert.equal(body.counts.approved, 0);
+  assert.equal(body.rows.at(-1).id, first.id);
+  assert.equal(body.rows.at(-1).reviews, 1);
+});
+
+const moderationBody = (
+  { revision, created_at, status, shipped_at },
+  reason = 'Duplicate submission.'
+) => ({
+  reason,
+  revision,
+  created_at,
+  status,
+  shipped_at,
+});
+
+test('admin action permissions, reasons, origin and stale changes are checked on the server', async () => {
+  const admin = await signIn('admin');
+  const sam = await signIn('sam');
+  const rev = await signIn('rev');
+  await shipped(sam);
+  const [p] = (await admin.call('admin/overview')).body.rows;
+  const path = `admin/projects/${p.id}/ban`;
+  const input = moderationBody(p);
+  assert.equal(
+    (await go('/api/' + path, { method: 'POST', headers: { origin: base } })).status,
+    401
+  );
+  for (const account of [sam, rev]) {
+    assert.equal((await account.call(path, 'POST', input)).status, 403);
+    assert.equal((await account.call(`admin/people/${p.user_id}/ban`, 'POST', input)).status, 403);
+    assert.equal((await account.call('admin/overview?view=history')).status, 403);
+  }
+  assert.equal(
+    (await admin.call(path, 'POST', input, { origin: 'https://other.test' })).status,
+    403
+  );
+  assert.equal(
+    (await admin.call(path, 'POST', input, { 'content-type': 'text/plain' })).status,
+    415
+  );
+  for (const reason of ['  ', 3, null, {}, 'a'.repeat(501), '\0']) {
+    assert.equal((await admin.call(path, 'POST', { ...input, reason })).status, 422);
+  }
+  const users = (await admin.call('admin/overview?view=people')).body.rows;
+  const self = users.find((u) => u.name === 'admin');
+  assert.equal(
+    (await admin.call(`admin/people/${self.id}/ban`, 'POST', moderationBody(self))).status,
+    403
+  );
+  assert.ok(users.every((u) => !('slack_id' in u || 'email' in u || 'sub' in u)));
+  assert.equal((await admin.call(path, 'POST', { ...input, created_at: 0 })).status, 409);
+  assert.equal((await admin.call(path, 'POST', { ...input, status: 'draft' })).status, 409);
+  const replies = await Promise.all([
+    admin.call(path, 'POST', input),
+    admin.call(path, 'POST', input),
+  ]);
+  assert.deepEqual(replies.map((r) => r.status).sort(), [200, 409]);
+  assert.equal((await admin.call(path.replace('/ban', '/restore'), 'POST', input)).status, 409);
+  assert.equal((await admin.call('admin/overview?view=history')).body.rows.length, 1);
+});
+
+test('project and person bans stack, block open sessions and restore the original queue', async () => {
+  const sam = await signIn('sam');
+  const rev = await signIn('rev');
+  const admin = await signIn('admin');
+  const { id, res } = await shipped(sam);
+  await shipped(sam);
+  const [p] = (await admin.call('admin/overview')).body.rows;
+  const project = `admin/projects/${id}`;
+  const person = `admin/people/${p.user_id}`;
+  const reason = "Fix <b>this</b> link. It's broken.";
+  assert.equal((await admin.call(project + '/ban', 'POST', moderationBody(p, reason))).status, 200);
+  assert.equal((await sam.call(`projects/${id}`)).body.ban_reason, reason);
+  assert.equal((await go('/uploads/' + res.body.screenshot)).status, 404);
+  assert.equal((await rev.call('review')).body.projects.length, 1);
+  const approval = { decision: 'approved', hours: 2, tokens: 4, note: 'This works well.' };
+  assert.equal((await rev.call(`review/${id}`, 'POST', approval)).status, 409);
+  for (const [path, method, body] of [
+    ['', 'DELETE'],
+    ['', 'PUT', FULL],
+    ['/ship', 'POST'],
+    ['/screenshot', 'PUT', PNG],
+  ])
+    assert.equal((await sam.call(`projects/${id}${path}`, method, body)).status, 403);
+  const [maker] = (await admin.call('admin/overview?view=people&q=sam')).body.rows;
+  await admin.call(person + '/ban', 'POST', moderationBody(maker, 'Contact the organizers.'));
+  assert.equal((await sam.call('me')).body.user.ban_reason, 'Contact the organizers.');
+  assert.equal((await sam.call('projects', 'POST', FULL)).status, 403);
+  assert.equal((await (await signIn('sam')).call('projects')).status, 403);
+  assert.equal((await rev.call('review')).body.projects.length, 0);
+  assert.equal((await admin.call('admin/overview')).body.counts.paused, 2);
+  const [banned] = (await admin.call('admin/overview?view=banned')).body.rows;
+  await admin.call(person + '/restore', 'POST', moderationBody(banned, 'Account cleared.'));
+  assert.equal((await rev.call('review')).body.projects.length, 1);
+  const [held] = (await admin.call('admin/overview?view=paused')).body.rows;
+  await admin.call(project + '/restore', 'POST', moderationBody(held, 'Link fixed.'));
+  assert.equal((await rev.call('review')).body.projects[0].id, id);
+  assert.equal((await go('/uploads/' + res.body.screenshot)).status, 200);
+  assert.equal((await admin.call(project + '/ban', 'POST', moderationBody(p))).status, 409);
+  assert.equal((await rev.call(`review/${id}`, 'POST', approval)).status, 200);
+  assert.equal((await sam.call('me')).body.user.tokens, 4);
+  assert.ok(!JSON.stringify((await sam.call('projects')).body).includes('Link fixed.'));
+  const history = (await admin.call('admin/overview?view=history')).body.rows;
+  assert.deepEqual(
+    history.map((r) => r.banned),
+    [0, 0, 1, 1]
+  );
+  assert.equal(history[3].reason, reason);
+  assert.equal(history[0].actor, 'admin');
+});
+
+test('a banned reviewer loses review access immediately', async () => {
+  const rev = await signIn('rev');
+  const admin = await signIn('admin');
+  const [person] = (await admin.call('admin/overview?view=people&q=rev')).body.rows;
+  await admin.call(`admin/people/${person.id}/ban`, 'POST', moderationBody(person));
+  assert.equal((await rev.call('review')).status, 403);
+  assert.equal((await rev.call('review/1/trust')).status, 403);
+  assert.equal((await rev.call('review/1', 'POST', {})).status, 403);
+});
+
+test('a ban during shipping stops the submission, and restoring preserves earned tokens', async () => {
+  const sam = await signIn('sam');
+  const rev = await signIn('rev');
+  const admin = await signIn('admin');
+  const { id } = await shipped(sam);
+  await rev.call(`review/${id}`, 'POST', {
+    decision: 'approved',
+    hours: 2,
+    tokens: 4,
+    note: 'Everything works.',
+  });
+  const [approved] = (await admin.call('admin/overview?view=approved')).body.rows;
+  const path = `admin/projects/${id}`;
+  const { promise: started, resolve: checking } = Promise.withResolvers();
+  const { promise: resume, resolve: finish } = Promise.withResolvers();
+  const fetch = world.fetch;
+  world.fetch = async (url, init) => {
+    if (url.includes('hackatime.hackclub.com')) {
+      checking();
+      await resume;
+    }
+    return fetch(url, init);
+  };
+  app = createApp({
+    config: loadConfig({ BASE_URL: base, DATA_DIR: dir, ADMIN_SLACK_IDS: 'UADMIN' }),
+    db,
+    fetch: world.fetch,
+    log: quiet,
+  });
+  const shipping = sam.call(`projects/${id}/ship`, 'POST');
+  await Promise.race([started, shipping]);
+  try {
+    assert.equal((await admin.call(path + '/ban', 'POST', moderationBody(approved))).status, 200);
+  } finally {
+    finish();
+  }
+  assert.equal((await shipping).status, 403);
+  const [held] = (await admin.call('admin/overview?view=paused')).body.rows;
+  await admin.call(path + '/restore', 'POST', moderationBody(held, 'Cleared by staff.'));
+  assert.equal((await sam.call(`projects/${id}`)).body.status, 'approved');
+  assert.equal((await sam.call('me')).body.user.tokens, 4);
+});
+
+test('admin searches are literal, bounded and exclude deleted projects', async () => {
+  const sam = await signIn('sam');
+  const admin = await signIn('admin');
+  for (let n = 0; n < 13; n++) await sam.call('projects', 'POST', { name: 'Idea ' + n });
+  const { body } = await admin.call('admin/overview?view=draft');
+  assert.equal(body.rows.length, 12);
+  assert.ok(body.more);
+  assert.equal((await admin.call('admin/overview?view=draft&page=2')).body.rows.length, 1);
+  assert.equal(
+    (await admin.call('admin/overview?view=all&q=%27%20OR%201%3D1--')).body.rows.length,
+    0
+  );
+  assert.equal((await admin.call('admin/overview?view=all&q=%231')).body.rows.length, 1);
+  assert.equal((await admin.call('admin/overview?view=invalid')).status, 400);
+  assert.equal((await admin.call('admin/overview?page=-1')).status, 400);
+  const [p] = body.rows;
+  await sam.call(`projects/${p.id}`, 'DELETE');
+  assert.equal(
+    (await admin.call(`admin/projects/${p.id}/ban`, 'POST', moderationBody(p))).status,
+    404
+  );
+  assert.equal((await admin.call('admin/overview')).body.counts.all, 12);
 });
 
 test('old catalog links open the stickers section', async () => {

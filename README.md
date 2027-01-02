@@ -63,6 +63,12 @@ The other items, like the soldering iron, are in `rewards.json`. Set `tokens` to
 
 People listed in `REVIEWER_SLACK_IDS` get a **review** link in the header. They choose the hours and tokens for each project. Nobody can review their own project, except on localhost.
 
+### Admin
+
+Set `ADMIN_SLACK_IDS` to a comma-separated list of Slack member IDs. It defaults to nobody. Add someone to both lists if they also review projects.
+
+Admins can search projects and people, ban them from Stickers and restore access at `/admin.html`. Makers see the ban reason on their dashboard. The action history and restore reasons are private to admins. Bans pause submissions and reviews. Restoring access keeps the project status and earned tokens.
+
 ## Hosting
 
 Run `npm start` behind HTTPS, with `BASE_URL` set to the public address. Everything that needs backing up is in `DATA_DIR`: the database and screenshots. Run one copy at a time, because the database is a local file.
@@ -79,7 +85,7 @@ Run `npm start` behind HTTPS, with `BASE_URL` set to the public address. Everyth
 | `site.js`, `pages.css` | Shared by all the other pages |
 | `start.html` | The walkthrough |
 | `checklist.js` | The checklist, on the walkthrough and dashboard |
-| `dashboard.html`, `project.html`, `review.html` | Your projects, the project form, and the reviewers' queue |
+| `dashboard.html`, `project.html`, `review.html`, `admin.html` | Your projects, the project form, and the reviewer and admin pages |
 | `guides/` | The guides. `*.part` files are sections they share, and `code/` has the code they show |
 | `doodles/` | Orpheus drawings, with credits |
 | `server/` | The backend: `app.js` (pages and API), `slack.js` (the bot), `checklist.js`, `hackatime.js`, `db.js` |

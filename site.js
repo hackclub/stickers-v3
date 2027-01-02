@@ -108,4 +108,6 @@ me.then((user) => {
   }
   if (user?.reviewer)
     document.querySelector('header nav')?.prepend(el('a', { href: '/review.html' }, 'review'));
+  if (user?.admin)
+    document.querySelector('header nav')?.prepend(el('a', { href: '/admin.html' }, 'admin'));
 });

@@ -69,6 +69,42 @@ export function openDb(path) {
       .some((c) => c.name === 'deleted_at')
   )
     db.exec('ALTER TABLE projects ADD COLUMN deleted_at INTEGER');
+
+  // The latest action on each target decides access. Restoring never erases the earlier reason.
+  db.exec(`
+    CREATE TABLE IF NOT EXISTS moderation (
+      id INTEGER PRIMARY KEY,
+      actor_id INTEGER NOT NULL REFERENCES users(id),
+      user_id INTEGER REFERENCES users(id),
+      project_id INTEGER REFERENCES projects(id),
+      banned INTEGER NOT NULL CHECK (banned IN (0, 1)),
+      reason TEXT NOT NULL CHECK (length(reason) BETWEEN 1 AND 500),
+      created_at INTEGER NOT NULL,
+      CHECK ((user_id IS NULL) != (project_id IS NULL))
+    );
+    CREATE INDEX IF NOT EXISTS moderation_by_user ON moderation (user_id, id);
+    CREATE INDEX IF NOT EXISTS moderation_by_project ON moderation (project_id, id);
+    CREATE INDEX IF NOT EXISTS reviews_by_project ON reviews (project_id);
+    CREATE INDEX IF NOT EXISTS reviews_by_time ON reviews (created_at);
+    CREATE INDEX IF NOT EXISTS projects_by_shot ON projects (screenshot) WHERE screenshot != '';
+
+    CREATE VIEW IF NOT EXISTS member_access AS
+      SELECT u.*, COALESCE(m.id, 0) AS revision, CASE WHEN m.banned THEN m.reason END AS ban_reason
+      FROM users u LEFT JOIN moderation m ON m.id =
+        (SELECT MAX(id) FROM moderation WHERE user_id = u.id);
+
+    CREATE VIEW IF NOT EXISTS project_access AS
+      SELECT p.*, COALESCE(m.id, 0) AS revision, CASE WHEN m.banned THEN m.reason END AS ban_reason,
+        u.ban_reason IS NOT NULL AS maker_banned
+      FROM projects p JOIN member_access u ON u.id = p.user_id
+      LEFT JOIN moderation m ON m.id =
+        (SELECT MAX(id) FROM moderation WHERE project_id = p.id)
+      WHERE p.deleted_at IS NULL;
+
+    CREATE VIEW IF NOT EXISTS review_queue AS
+      SELECT * FROM project_access
+      WHERE status = 'shipped' AND ban_reason IS NULL AND NOT maker_banned;
+  `);
   // small helpers, with prepared statements reused
   const cache = new Map();
   const q = (sql) => cache.get(sql) ?? cache.set(sql, db.prepare(sql)).get(sql);

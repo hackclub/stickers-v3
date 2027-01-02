@@ -20,6 +20,8 @@ async function load() {
   const p = id ? await api(`projects/${id}`) : null;
   if (p) {
     $('#title').textContent = p.name;
+    if (p.ban_reason)
+      return lock(`Project paused. ${p.ban_reason} Questions? Ask in #stickers-help.`);
     status = p.status;
     $('#delete').hidden = false;
     if (p.status === 'shipped')
@@ -280,6 +282,8 @@ if (!user) {
   $('.leave').hidden = true;
   $('#sign-in').href = signInUrl();
   $('#signed-out').hidden = false;
+} else if (user.ban_reason) {
+  lock(`Stickers access paused. ${user.ban_reason} Questions? Ask in #stickers-help.`);
 } else {
   try {
     await load();

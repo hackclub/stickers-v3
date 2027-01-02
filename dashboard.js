@@ -9,7 +9,11 @@ addEventListener('checklist:ticked', () => sweep());
 const $ = (q) => document.querySelector(q);
 const user = await me;
 if (!user) $('#signed-out').hidden = false;
-else {
+else if (user.ban_reason) {
+  $('#hello').textContent = 'Stickers access paused';
+  $('#problem').textContent = `${user.ban_reason} If you have questions, ask in #stickers-help.`;
+  $('#problem').hidden = false;
+} else {
   $('#hello').textContent = `Hey ${user.name}!`;
   tokens(user.tokens);
   $('#signed-in').hidden = false;
@@ -64,6 +68,7 @@ async function refresh() {
           ])
     );
   } catch (e) {
+    if (e.status === 401 || e.status === 403) return location.reload();
     if (turn !== refresh.turn || refresh.shown) return; // keep showing the list we have
     $('#problem').textContent = e.message;
     $('#problem').hidden = false;
@@ -77,6 +82,14 @@ async function erase(p) {
 }
 
 function row(p) {
+  if (p.ban_reason)
+    return el(
+      'li',
+      {},
+      el('div.head', {}, el('strong', {}, p.name), el('span.status.rejected', {}, 'Paused')),
+      el('p.note', {}, p.ban_reason),
+      el('p.quiet', {}, 'Questions? Ask in #stickers-help.')
+    );
   const last = p.reviews[0];
   const open = `/project.html?id=${p.id}`;
   const locked = ['shipped', 'rejected'].includes(p.status);

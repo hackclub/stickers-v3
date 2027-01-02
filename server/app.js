@@ -6,8 +6,10 @@ import { createSlack, escapeSlack } from './slack.js';
 import { createHackatime } from './hackatime.js';
 import { createChecklist } from './checklist.js';
 import { createStickers } from './stickers.js';
+import { createAdmin } from './admin.js';
 
 const ROOT = join(import.meta.dirname, '..');
+const ADMIN_PAGE = join(ROOT, 'admin.html');
 const DAY = 24 * 3600 * 1000;
 const SESSION_DAYS = 30;
 const MAX_SHOT = 5 * 1024 * 1024;
@@ -99,12 +101,17 @@ export function createApp({ config, db, fetch = globalThis.fetch, log = console 
   const setCookie = (name, value, age) =>
     `${name}=${value}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${age}${secure}`;
   const isReviewer = (user) => Boolean(user.slack_id && config.reviewers.includes(user.slack_id));
+  const isAdmin = (user) =>
+    Boolean(
+      user.slack_id && user.slack_id !== config.devSlackId && config.admins.includes(user.slack_id)
+    );
+  const admin = createAdmin({ db, isAdmin, Oops });
 
   async function whoIs(req) {
     const token = cookies(req).session;
     if (!token) return null;
     const user = db.get(
-      'SELECT users.* FROM sessions JOIN users ON users.id = user_id WHERE token_hash = ? AND expires_at > ?',
+      'SELECT u.* FROM sessions JOIN member_access u ON u.id = sessions.user_id WHERE token_hash = ? AND expires_at > ?',
       hash(token),
       Date.now()
     );
@@ -113,11 +120,18 @@ export function createApp({ config, db, fetch = globalThis.fetch, log = console 
   async function needUser(req) {
     const user = await whoIs(req);
     if (!user) throw new Oops(401, 'You need to sign in first.');
+    if (user.ban_reason)
+      throw new Oops(403, 'Your Stickers access is paused. Check your dashboard.');
     return user;
   }
   async function needReviewer(req) {
     const user = await needUser(req);
     if (!isReviewer(user)) throw new Oops(403, 'Only reviewers can do that.');
+    return user;
+  }
+  async function needAdmin(req) {
+    const user = await needUser(req);
+    if (!isAdmin(user)) throw new Oops(403, 'Only admins can do that.');
     return user;
   }
 
@@ -267,7 +281,7 @@ export function createApp({ config, db, fetch = globalThis.fetch, log = console 
       'SELECT decision, hours, tokens, note, reviews.created_at, users.name AS reviewer FROM reviews JOIN users ON users.id = reviewer_id WHERE project_id = ? ORDER BY reviews.id DESC',
       id
     );
-  const show = ({ user_id, deleted_at, hackatime: h, ...p }) => ({
+  const show = ({ user_id, deleted_at, revision, maker_banned, hackatime: h, ...p }) => ({
     ...p,
     hackatime: JSON.parse(h),
     reviews: reviewsOf(p.id),
@@ -279,16 +293,18 @@ export function createApp({ config, db, fetch = globalThis.fetch, log = console 
     ).n;
 
   function ownProject(user, id) {
-    const p = db.get(
-      'SELECT * FROM projects WHERE id = ? AND user_id = ? AND deleted_at IS NULL',
-      id,
-      user.id
-    );
+    const p = db.get('SELECT * FROM project_access WHERE id = ? AND user_id = ?', id, user.id);
     if (!p) throw new Oops(404, "We can't find that project.");
     return p;
   }
-  function editable(user, id) {
+  function unlocked(user, id) {
     const p = ownProject(user, id);
+    if (p.ban_reason || p.maker_banned)
+      throw new Oops(403, 'This project is paused. Check your dashboard for the reason.');
+    return p;
+  }
+  function editable(user, id) {
+    const p = unlocked(user, id);
     if (p.status === 'shipped')
       throw new Oops(
         409,
@@ -302,10 +318,10 @@ export function createApp({ config, db, fetch = globalThis.fetch, log = console 
     return p;
   }
 
-  /** People can delete any of their projects. Reviewed ones are only hidden, so tokens and reviews are not lost. */
+  /** Hide projects with a history so reviews, earned tokens and admin actions are kept. */
   async function remove(user, id) {
-    const p = ownProject(user, id);
-    if (db.get('SELECT 1 FROM reviews WHERE project_id = ?', id)) {
+    const p = unlocked(user, id);
+    if (p.revision || db.get('SELECT 1 FROM reviews WHERE project_id = ?', id)) {
       db.run('UPDATE projects SET deleted_at = ? WHERE id = ?', Date.now(), id);
       return;
     }
@@ -409,7 +425,8 @@ export function createApp({ config, db, fetch = globalThis.fetch, log = console 
     }
     if (Object.keys(fields).length)
       throw new Oops(422, 'Nearly there! A few things need fixing before you can ship.', fields);
-    // the status check stops two clicks at once from shipping twice
+    // Access may have changed while we waited for Hackatime and GitHub.
+    unlocked(user, id);
     const { changes } = db.run(
       "UPDATE projects SET status = 'shipped', shipped_at = ?, shipped_seconds = ? WHERE id = ? AND deleted_at IS NULL AND status IN ('draft', 'changes', 'approved')",
       Date.now(),
@@ -430,17 +447,18 @@ export function createApp({ config, db, fetch = globalThis.fetch, log = console 
       .all(
         `SELECT projects.*, users.name AS maker, users.slack_id AS maker_slack, users.verification, users.eligible,
       (SELECT COALESCE(SUM(hours), 0) FROM reviews WHERE project_id = projects.id AND decision = 'approved') AS paid_hours
-      FROM projects JOIN users ON users.id = user_id WHERE status = 'shipped' AND deleted_at IS NULL ORDER BY shipped_at`
+      FROM review_queue projects JOIN users ON users.id = user_id ORDER BY shipped_at, projects.id`
       )
       .map(show);
   }
 
   async function review(reviewer, id, input) {
     const p = db.get(
-      'SELECT projects.*, users.slack_id AS maker_slack FROM projects JOIN users ON users.id = user_id WHERE projects.id = ? AND deleted_at IS NULL',
+      'SELECT p.*, users.slack_id AS maker_slack FROM project_access p JOIN users ON users.id = p.user_id WHERE p.id = ?',
       id
     );
     if (!p) throw new Oops(404, "We can't find that project. Its maker may have deleted it.");
+    if (p.ban_reason || p.maker_banned) throw new Oops(409, 'This project is paused.');
     if (p.user_id === reviewer.id && !config.dev)
       throw new Oops(403, 'Someone else has to review your own project.');
     const fields = {};
@@ -601,14 +619,19 @@ export function createApp({ config, db, fetch = globalThis.fetch, log = console 
     }
     if (is('GET', '/go/readme')) {
       const user = await whoIs(req);
-      if (user) checklist.tick(user, 'readme');
+      if (user && !user.ban_reason) checklist.tick(user, 'readme');
       return redirect(res, 'https://readme.hackclub.com');
     }
     if (
       (m = pathname.match(/^\/uploads\/([a-f0-9]{32}\.(?:png|jpg|webp))$/)) &&
       ['GET', 'HEAD'].includes(req.method)
     ) {
-      return sendFile(req, res, join(uploads, m[1]), 'public, max-age=31536000, immutable');
+      const shot = db.get(
+        "SELECT 1 FROM project_access WHERE screenshot = ? AND screenshot != '' AND ban_reason IS NULL AND NOT maker_banned",
+        m[1]
+      );
+      if (!shot) throw new Oops(404, 'Not found.');
+      return sendFile(req, res, join(uploads, m[1]), 'no-cache');
     }
 
     if ((m = pathname.match(/^\/art\/(att\w{1,40})$/)) && ['GET', 'HEAD'].includes(req.method)) {
@@ -629,15 +652,28 @@ export function createApp({ config, db, fetch = globalThis.fetch, log = console 
 
       if (is('GET', '/api/me')) {
         const user = await whoIs(req);
+        if (user?.ban_reason)
+          return json(res, { user: { name: user.name, ban_reason: user.ban_reason } });
         return json(res, {
           user: user && {
             name: user.name,
             slack: Boolean(user.slack_id),
             reviewer: isReviewer(user),
+            admin: isAdmin(user),
             verified: user.verification === 'verified',
             tokens: balance(user),
           },
         });
+      }
+      if (is('GET', '/api/admin/overview'))
+        return json(res, admin.overview(await needAdmin(req), url.searchParams));
+      if (
+        req.method === 'POST' &&
+        (m = pathname.match(/^\/api\/admin\/(people|projects)\/(\d{1,15})\/(ban|restore)$/))
+      ) {
+        await needAdmin(req);
+        const input = await readJson(req);
+        return json(res, admin.moderate(await needAdmin(req), m[1], Number(m[2]), m[3], input));
       }
       if (is('POST', '/api/logout')) {
         db.run('DELETE FROM sessions WHERE token_hash = ?', hash(cookies(req).session || ''));
@@ -660,16 +696,14 @@ export function createApp({ config, db, fetch = globalThis.fetch, log = console 
         const user = await needUser(req);
         return json(res, {
           projects: db
-            .all(
-              'SELECT * FROM projects WHERE user_id = ? AND deleted_at IS NULL ORDER BY id DESC',
-              user.id
-            )
+            .all('SELECT * FROM project_access WHERE user_id = ? ORDER BY id DESC', user.id)
             .map(show),
         });
       }
       if (is('POST', '/api/projects')) {
-        const user = await needUser(req);
+        await needUser(req);
         const p = cleanProject(await readJson(req));
+        const user = await needUser(req);
         if (db.get('SELECT COUNT(*) AS n FROM projects WHERE user_id = ?', user.id).n >= 100)
           throw new Oops(409, 'That is a lot of projects! Ask in #stickers-help to add more.');
         const { lastInsertRowid } = db.run(
@@ -742,19 +776,21 @@ export function createApp({ config, db, fetch = globalThis.fetch, log = console 
         return json(res, { projects: queue(), tokens_per_hour: config.tokensPerHour });
       }
       if ((m = pathname.match(/^\/api\/review\/(\d{1,15})(\/trust)?$/))) {
-        const reviewer = await needReviewer(req),
-          id = Number(m[1]);
+        await needReviewer(req);
+        const id = Number(m[1]);
         if (m[2] && req.method === 'GET') {
           const maker = db.get(
-            'SELECT slack_id FROM projects JOIN users ON users.id = user_id WHERE projects.id = ?',
+            'SELECT slack_id FROM review_queue p JOIN users ON users.id = p.user_id WHERE p.id = ?',
             id
           );
           return json(res, {
             trust: maker?.slack_id ? await hackatime.trust(maker.slack_id) : null,
           });
         }
-        if (!m[2] && req.method === 'POST')
-          return json(res, await review(reviewer, id, await readJson(req)));
+        if (!m[2] && req.method === 'POST') {
+          const input = await readJson(req);
+          return json(res, await review(await needReviewer(req), id, input));
+        }
       }
       throw new Oops(404, 'Not found.');
     }
@@ -762,6 +798,16 @@ export function createApp({ config, db, fetch = globalThis.fetch, log = console 
     if (!['GET', 'HEAD'].includes(req.method)) throw new Oops(405, 'Not allowed.');
     const file = publicPath(pathname);
     if (!file) throw new Oops(404, 'Not found.');
+    if (file.toLowerCase() === ADMIN_PAGE.toLowerCase()) {
+      const user = await whoIs(req);
+      if (!user) return redirect(res, '/auth/login?next=%2Fadmin.html');
+      if (user.ban_reason || !isAdmin(user)) return redirect(res, '/dashboard.html');
+      res.setHeader(
+        'content-security-policy',
+        "default-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'"
+      );
+      return sendFile(req, res, ADMIN_PAGE, 'private, no-store');
+    }
     if (/^\/guides\/[\w-]+\.html$/.test(pathname)) return sendGuide(req, res, file);
     return sendFile(req, res, file, 'no-cache');
   }

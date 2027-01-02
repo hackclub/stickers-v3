@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Admin - Hack Club Stickers</title>
+    <meta name="robots" content="noindex" />
+    <script src="/theme.js"></script>
+    <link rel="icon" href="/logo.webp" />
+    <link rel="preload" href="/fonts/wm.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="stylesheet" href="/style.css" />
+    <link rel="stylesheet" href="/pages.css" />
+    <script type="module" src="/admin.js"></script>
+  </head>
+  <body class="inner">
+    <div class="clouds" aria-hidden="true"><canvas></canvas><canvas></canvas></div>
+    <div class="dots" aria-hidden="true"></div>
+
+    <header>
+      <a class="flag" href="/"
+        ><img src="/flag.svg" alt="Stickers home" width="140" height="79"
+      /></a>
+      <nav>
+        <a href="/guides/">guides</a>
+        <a href="/rewards.html">rewards</a>
+        <a class="solid" data-account href="/auth/login">sign in</a>
+      </nav>
+    </header>
+
+    <main class="page admin">
+      <div class="top">
+        <h1>Admin <img src="/stickers/heidi-star-stamp.webp" alt="" width="70" height="78" /></h1>
+        <div class="row">
+          <button class="btn plain" type="button" id="refresh">Refresh</button>
+          <a class="btn red" id="review-link" href="/review.html" hidden>Open review queue</a>
+        </div>
+      </div>
+
+      <div class="sheet totals" role="group" aria-label="Filter projects by status">
+        <button data-view="all">Total projects <b>—</b></button>
+        <button data-view="draft">Drafts <b>—</b></button>
+        <button data-view="submitted">Submitted <b>—</b></button>
+        <button data-view="approved">Approved <b>—</b></button>
+      </div>
+
+      <p class="problem" id="problem" role="alert" hidden></p>
+      <p id="notice" role="status"></p>
+      <div class="admin-desk">
+        <section class="sheet" aria-label="Manage Stickers">
+          <div class="admin-nav" role="group" aria-label="Manage">
+            <button data-view="waiting">Projects</button>
+            <button data-view="people">People</button>
+            <button data-view="history">Ban history</button>
+          </div>
+          <form class="field" id="filters" role="search">
+            <select id="view" aria-label="Filter results"></select>
+            <input
+              id="search"
+              type="search"
+              maxlength="80"
+              aria-label="Search by name or number"
+              placeholder="Project, maker or #ID"
+              autocomplete="off"
+            />
+          </form>
+          <p id="summary" class="quiet" role="status">Loading projects…</p>
+          <ul class="admin-list" id="results"></ul>
+          <div class="row" id="pages" hidden>
+            <button class="btn plain" id="prev">Previous</button>
+            <span id="number"></span>
+            <button class="btn plain" id="next">Next</button>
+          </div>
+        </section>
+        <aside>
+          <section class="sheet breakdown">
+            <h2>Review queue</h2>
+            <button data-view="waiting">Waiting for review <b>—</b></button>
+            <button data-view="changes">Needs changes <b>—</b></button>
+            <button data-view="decided">Decided <b>—</b></button>
+            <button data-view="rejected">Rejected <b>—</b></button>
+            <button data-view="paused">On hold <b>—</b></button>
+            <p class="quiet">
+              Decided includes approvals and rejections. Projects on hold keep their place when
+              restored.
+            </p>
+          </section>
+          <section class="sheet">
+            <h2>Recent decisions</h2>
+            <ul class="admin-list" id="recent"></ul>
+          </section>
+        </aside>
+      </div>
+      <footer>More admin tools coming soon :)</footer>
+
+      <dialog class="sheet ask" aria-labelledby="action-title">
+        <form id="action">
+          <h2 id="action-title"></h2>
+          <p id="effect"></p>
+          <div class="field">
+            <label for="reason">Reason</label>
+            <p class="help" id="audience"></p>
+            <textarea
+              id="reason"
+              required
+              maxlength="500"
+              aria-describedby="audience"
+              autofocus
+            ></textarea>
+          </div>
+          <p class="problem" id="action-error" role="alert" hidden></p>
+          <div class="row">
+            <button class="btn red" id="confirm" type="submit"></button>
+            <button type="button" class="btn plain" id="cancel">Cancel</button>
+          </div>
+        </form>
+      </dialog>
+    </main>
+  </body>
+</html>

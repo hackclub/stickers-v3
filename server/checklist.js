@@ -99,7 +99,10 @@ export function createChecklist({ config, db, slack, hackatime }) {
 
   /** The bot calls this as soon as it sees an introduction */
   async function onIntro(slackId) {
-    for (const user of db.all('SELECT * FROM users WHERE slack_id = ?', slackId)) {
+    for (const user of db.all(
+      'SELECT id FROM member_access WHERE slack_id = ? AND ban_reason IS NULL',
+      slackId
+    )) {
       if (!tick(user, 'intro')) continue;
       await slack.dm(
         slackId,
